@@ -46,5 +46,4 @@ enum ApiEndpoint {
       return nil
     }
   }
-
 }

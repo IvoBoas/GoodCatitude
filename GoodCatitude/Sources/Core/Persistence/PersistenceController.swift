@@ -8,7 +8,6 @@
 import CoreData
 
 struct PersistenceController {
-
   static let shared = PersistenceController()
   static var preview = PersistenceController(inMemory: true)
 
@@ -29,11 +28,9 @@ struct PersistenceController {
 
     container.viewContext.automaticallyMergesChangesFromParent = true
   }
-
 }
 
 extension NSManagedObjectContext {
-
   func saveIfNeeded() throws {
     guard hasChanges else {
       return
@@ -45,5 +42,4 @@ extension NSManagedObjectContext {
       throw CrudError.saveChangesFailed
     }
   }
-
 }

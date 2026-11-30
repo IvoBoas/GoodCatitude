@@ -9,7 +9,6 @@ import Foundation
 import SwiftUI
 
 struct PositionObservingScrollView<Content: View>: View {
-
   @Binding var offset: CGPoint
   @ViewBuilder var content: () -> Content
 
@@ -26,11 +25,9 @@ struct PositionObservingScrollView<Content: View>: View {
     }
     .coordinateSpace(name: coordinateSpaceName)
   }
-
 }
 
 struct PositionObservingView<Content: View>: View {
-
   struct PreferenceKey: SwiftUI.PreferenceKey {
     static var defaultValue: CGPoint { .zero }
 
@@ -55,12 +52,10 @@ struct PositionObservingView<Content: View>: View {
         self.position = position
       }
   }
-  
 }
 
 #if DEBUG
 private struct Preview_Content: View {
-
   @State private var offset = CGPoint.zero
 
   var body: some View {

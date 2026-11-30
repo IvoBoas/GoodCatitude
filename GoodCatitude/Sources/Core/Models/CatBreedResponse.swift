@@ -8,7 +8,6 @@
 import Foundation
 
 struct CatBreedResponse: Decodable, Equatable {
-
   let id: String
   let name: String
   let countryCode: String?
@@ -28,5 +27,4 @@ struct CatBreedResponse: Decodable, Equatable {
     case referenceImageId = "reference_image_id"
     case lifespan = "life_span"
   }
-
 }

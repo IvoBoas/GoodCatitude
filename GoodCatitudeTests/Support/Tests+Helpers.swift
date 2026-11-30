@@ -9,7 +9,6 @@ import Foundation
 @testable import GoodCatitude
 
 extension CatBreedResponse {
-
   init(
     id: String,
     name: String
@@ -25,11 +24,9 @@ extension CatBreedResponse {
       referenceImageId: id
     )
   }
-
 }
 
 extension CatBreed {
-
   init(
     id: String,
     name: String,
@@ -49,5 +46,4 @@ extension CatBreed {
       image: image
     )
   }
-
 }

@@ -11,7 +11,6 @@ import SwiftUI
 
 @ViewAction(for: BreedDetailsFeature.self)
 struct BreedDetailsView: View {
-
   @Environment(\.colorScheme) var scheme
 
   @Bindable var store: StoreOf<BreedDetailsFeature>
@@ -22,7 +21,7 @@ struct BreedDetailsView: View {
   var body: some View {
     PositionObservingScrollView(offset: $offset) {
       makeImageView(source: store.breed.image)
-        .clipShape(RoundedRectangle(cornerRadius: .headerImageCornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusL))
         .offset(y: -max(offset.y, 0))
 
       VStack(spacing: ThemeLayout.spacingM) {
@@ -60,9 +59,9 @@ struct BreedDetailsView: View {
         .padding(vertical: ThemeLayout.spacingS)
         .padding(horizontal: ThemeLayout.spacingM)
         .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: .cardCornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusM))
         .overlay {
-          RoundedRectangle(cornerRadius: .cardCornerRadius)
+          RoundedRectangle(cornerRadius: ThemeRadius.radiusM)
             .stroke(.gray, lineWidth: .cardBorderWidth)
         }
         .shadow(color: scheme.foregroundColor.opacity(.cardShadowOpacity), radius: .cardShadowRadius)
@@ -74,7 +73,7 @@ struct BreedDetailsView: View {
               Text(temperament)
                 .padding(vertical: ThemeLayout.spacingS, horizontal: ThemeLayout.spacingM)
                 .background(Color.brown)
-                .clipShape(RoundedRectangle(cornerRadius: .cardCornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusM))
             }
           }
           .padding(horizontal: ThemeLayout.spacingL)
@@ -117,14 +116,14 @@ struct BreedDetailsView: View {
         .resizable()
         .scaledToFill()
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: .imageCornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusS))
 
     case .local(_, let data):
       Image(uiImage: UIImage(data: data) ?? UIImage())
         .resizable()
         .scaledToFill()
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: .imageCornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusS))
 
     case .remote(_, let url):
       KFImage(URL(string: url))
@@ -180,14 +179,10 @@ struct BreedDetailsView: View {
       return emoji
     }
   }
-
 }
 
 // MARK: - Constants
 private extension CGFloat {
-  static let headerImageCornerRadius: Self = 24
-  static let cardCornerRadius: Self = 12
-  static let imageCornerRadius: Self = 8
   static let cardBorderWidth: Self = 1
   static let cardShadowRadius: Self = 10
   static let contentOverlapOffset: Self = -40

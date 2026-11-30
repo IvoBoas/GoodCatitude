@@ -14,7 +14,6 @@ enum HttpRequestResult<T> {
 }
 
 extension HttpRequestResult {
-
   func get() throws -> T {
     switch self {
     case .success(let value):
@@ -52,5 +51,4 @@ extension HttpRequestResult {
       )
     }
   }
-
 }

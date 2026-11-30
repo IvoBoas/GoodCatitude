@@ -9,7 +9,6 @@ import Foundation
 import Alamofire
 
 final class HttpClient {
-
   static let apiKey = ProcessInfo.processInfo.environment["API_KEY"]
 
   static func request<T: Decodable>(
@@ -84,5 +83,4 @@ final class HttpClient {
       }
     }
   }
-
 }

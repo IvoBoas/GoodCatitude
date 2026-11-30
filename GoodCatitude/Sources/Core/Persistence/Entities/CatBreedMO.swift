@@ -9,7 +9,6 @@ import Foundation
 import CoreData
 
 class CatBreedMO: NSManagedObject {
-
   @NSManaged var id: String
   @NSManaged var name: String
   @NSManaged var countryCode: String?
@@ -48,6 +47,5 @@ class CatBreedMO: NSManagedObject {
     self.imageId = imageId
     self.isFavourite = isFavourite
   }
-
 }
 

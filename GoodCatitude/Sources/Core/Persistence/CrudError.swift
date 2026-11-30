@@ -8,8 +8,6 @@
 import Foundation
 
 enum CrudError: Error, Equatable {
-
   case saveChangesFailed
   case entityCreationFailed
-
 }

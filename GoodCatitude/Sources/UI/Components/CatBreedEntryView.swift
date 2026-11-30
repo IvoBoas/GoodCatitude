@@ -9,7 +9,6 @@ import SwiftUI
 import Kingfisher
 
 struct CatBreedEntryView: View {
-
   @Environment(\.colorScheme) var scheme
 
   let breed: CatBreed
@@ -33,7 +32,7 @@ struct CatBreedEntryView: View {
             .padding(.bottom, ThemeLayout.spacingS)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: .entryCornerRadius))
+      .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusS))
   }
 
   @ViewBuilder
@@ -59,11 +58,9 @@ struct CatBreedEntryView: View {
         .foregroundStyle(.white)
     }
   }
-
 }
 
 struct CatBreedEntryImage: View {
-
   let source: ImageSource
 
   var body: some View {
@@ -95,14 +92,12 @@ struct CatBreedEntryImage: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .aspectRatio(1, contentMode: .fit)
   }
-
 }
 
 // MARK: - Constants
 
 private extension CGFloat {
   static let entryImageWidth: Self = 100
-  static let entryCornerRadius: Self = 8
 }
 
 private extension Double {

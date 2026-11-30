@@ -8,8 +8,6 @@
 import Foundation
 
 struct CatImage: Equatable {
-
   let id: String
   let source: ImageSource
-
 }

@@ -11,7 +11,6 @@ import XCTest
 
 @MainActor
 final class BreedDetailsFeatureTests: XCTestCase {
-
   func testFavouriteTapped_Success() async {
     let store = makeSUT()
 
@@ -34,11 +33,9 @@ final class BreedDetailsFeatureTests: XCTestCase {
 
     await store.receive(.delegate(.didFail(FailureType(error: error))))
   }
-
 }
 
 extension BreedDetailsFeatureTests {
-
   private func makeSUT(
     dependencies: (inout DependencyValues) -> Void = { _ in }
   ) -> TestStoreOf<BreedDetailsFeature> {
@@ -52,5 +49,4 @@ extension BreedDetailsFeatureTests {
       dependencies(&$0)
     }
   }
-
 }

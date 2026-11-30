@@ -9,7 +9,6 @@ import Foundation
 import ComposableArchitecture
 
 struct ImageStorageManager {
-
   private static let directory: URL = {
     let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
     return paths[0].appendingPathComponent("Breeds")
@@ -49,11 +48,9 @@ struct ImageStorageManager {
 
     try? FileManager.default.removeItem(at: fileURL)
   }
-
 }
 
 extension ImageStorageManager {
-
   private static func fileURL(for fileName: String) -> URL {
     return directory.appendingPathComponent(fileName)
   }
@@ -63,5 +60,4 @@ extension ImageStorageManager {
       try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
   }
-
 }

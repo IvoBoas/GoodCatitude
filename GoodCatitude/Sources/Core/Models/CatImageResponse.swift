@@ -8,10 +8,8 @@
 import Foundation
 
 struct CatImageResponse: Decodable, Equatable {
-
   let id: String
   let url: String
   let width: Int
   let height: Int
-
 }

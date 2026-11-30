@@ -11,7 +11,6 @@ import XCTest
 
 @MainActor
 final class FavouriteBreedsFeatureTests: XCTestCase {
-
   func testOnAppear_WhenHasBreeds() async {
     let store = makeSUT(favouriteBreeds: TestsSeeds.breedSeedsRemote)
 
@@ -107,11 +106,9 @@ final class FavouriteBreedsFeatureTests: XCTestCase {
 
     await store.finish()
   }
-
 }
 
 extension FavouriteBreedsFeatureTests {
-
   private func makeSUT(
     favouriteBreeds: [CatBreed] = [],
     isLoading: Bool = false,
@@ -133,5 +130,4 @@ extension FavouriteBreedsFeatureTests {
       dependencies(&$0)
     }
   }
-
 }

@@ -8,7 +8,6 @@
 import Foundation
 
 enum FailureType: Equatable {
-
 	case error(message: String)
 	case warning(message: String)
 
@@ -18,11 +17,9 @@ enum FailureType: Equatable {
 			return message
 		}
 	}
-
 }
 
 extension FailureType {
-
 	init(error: any Error) {
 		switch error {
 		case let error as HttpError:
@@ -35,11 +32,9 @@ extension FailureType {
 			self = .error(message: HttpError.unknown.failureMessage)
 		}
 	}
-
 }
 
 private extension HttpError {
-
 	var failureMessage: String {
 		switch self {
 		case .networkUnavailable:
@@ -52,5 +47,4 @@ private extension HttpError {
 			return "Failed to fetch cat breeds. Results shown may be outdated."
 		}
 	}
-
 }

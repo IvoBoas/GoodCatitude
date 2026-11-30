@@ -8,7 +8,6 @@
 import Foundation
 
 struct CatBreed: Equatable, Identifiable {
-
   let id: String
   let name: String
   let countryCode: String?
@@ -63,13 +62,10 @@ struct CatBreed: Equatable, Identifiable {
       .last?
       .toString() ?? response.lifespan
   }
-
 }
 
 extension String.SubSequence {
-
   func toString() -> String {
     return String(self)
   }
-
 }

@@ -9,7 +9,6 @@ import Foundation
 import SwiftUI
 
 struct ExpandableTextView: View {
-
   @State var text: String
   @State private var shouldShowExpandButton = false
   @State private var textWidth = CGFloat.zero
@@ -118,11 +117,9 @@ struct ExpandableTextView: View {
 
     return textSize
   }
-
 }
 
 extension Font {
-
   var uiFont: UIFont {
     let style: UIFont.TextStyle
 
@@ -165,7 +162,6 @@ extension Font {
     }
     return  UIFont.preferredFont(forTextStyle: style)
   }
-
 }
 
 // MARK: - Constants
@@ -180,7 +176,6 @@ private extension Double {
 
 #if DEBUG
 struct ExpandableTextView_Preview: View {
-
   @State private var isExpanded = false
 
   var body: some View {
@@ -193,7 +188,6 @@ struct ExpandableTextView_Preview: View {
       isExpanded: $isExpanded
     )
   }
-
 }
 
 #Preview {

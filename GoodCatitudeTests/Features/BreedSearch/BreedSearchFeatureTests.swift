@@ -12,7 +12,6 @@ import XCTest
 
 @MainActor
 final class BreedSearchFeatureTests: XCTestCase {
-
   func testOnAppear_AlreadyHasData() async {
     let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote)
 
@@ -301,11 +300,9 @@ final class BreedSearchFeatureTests: XCTestCase {
 
     await store.finish()
   }
-
 }
 
 extension BreedSearchFeatureTests {
-
   private func makeSUT(
     breeds: [CatBreed] = [],
     searchQuery: String = "",
@@ -336,7 +333,6 @@ extension BreedSearchFeatureTests {
 
     return (store, clock)
   }
-
 }
 
 private extension Array where Element == CatBreed {
