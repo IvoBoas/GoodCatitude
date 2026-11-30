@@ -35,6 +35,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.receive(.internal(.pageLoaded(breeds))) {
       $0.loading = nil
       $0.pagination.page = 1
+      $0.pagination.hasMorePages = false
       $0.breeds = breeds
     }
 
@@ -53,6 +54,23 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.receive(.internal(.pageLoaded([]))) {
       $0.loading = nil
       $0.pagination.hasMorePages = false
+    }
+
+    await store.finish()
+  }
+
+  func testFetchNextPage_FullPage_KeepsMorePages() async {
+    let breeds = TestsSeeds.breedSeeds
+    let (store, _) = makeSUT(pagination: BreedSearchFeature.Pagination(limit: breeds.count))
+
+    await store.send(.view(.onAppear)) {
+      $0.loading = .page
+    }
+
+    await store.receive(.internal(.pageLoaded(breeds))) {
+      $0.loading = nil
+      $0.pagination.page = 1
+      $0.breeds = breeds
     }
 
     await store.finish()
@@ -78,6 +96,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.receive(.internal(.pageLoaded(breeds))) {
       $0.loading = nil
       $0.pagination.page = 1
+      $0.pagination.hasMorePages = false
       $0.breeds = breeds
     }
 
@@ -113,6 +132,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.receive(.internal(.pageLoaded(breeds))) {
       $0.loading = nil
       $0.pagination.page = 1
+      $0.pagination.hasMorePages = false
       $0.breeds = breeds
     }
 
@@ -137,6 +157,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.receive(.internal(.pageLoaded(breeds))) {
       $0.loading = nil
       $0.pagination.page = 1
+      $0.pagination.hasMorePages = false
       $0.breeds = breeds
     }
 
@@ -195,6 +216,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.receive(.internal(.pageLoaded(TestsSeeds.breedSeeds))) {
       $0.loading = nil
       $0.pagination.page = 1
+      $0.pagination.hasMorePages = false
       $0.breeds = [breed] + TestsSeeds.breedSeeds
     }
 
@@ -218,6 +240,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.receive(.internal(.pageLoaded(breeds))) {
       $0.loading = nil
       $0.pagination.page = 1
+      $0.pagination.hasMorePages = false
     }
 
     await store.finish()
@@ -288,6 +311,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.receive(.internal(.pageLoaded(breeds))) {
       $0.loading = nil
       $0.pagination.page = 1
+      $0.pagination.hasMorePages = false
       $0.breeds = breeds
     }
 

@@ -154,12 +154,9 @@ private extension BreedSearchFeature {
 
 		case let .pageLoaded(breeds):
 			state.loading = nil
+			state.pagination.hasMorePages = breeds.count >= state.pagination.limit
 
-			guard !breeds.isEmpty else {
-				state.pagination.hasMorePages = false
-
-				return .none
-			}
+			guard !breeds.isEmpty else { return .none }
 
 			state.pagination.page += 1
 			state.breeds += breeds.filter { newBreed in
