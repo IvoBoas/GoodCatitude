@@ -56,7 +56,7 @@ struct ExpandableTextView: View {
         )
         .opacity(!isExpanded && shouldShowExpandButton ? 1 : 0)
 
-        Image(systemName: "chevron.down")
+        Image(systemName: .expandIcon)
           .foregroundColor(foregroundColor)
           .rotationEffect(.degrees(iconRotation))
           .opacity(shouldShowExpandButton ? 1 : 0)
@@ -69,7 +69,7 @@ struct ExpandableTextView: View {
         withAnimation {
           isExpanded.toggle()
 
-          iconRotation += 180
+          iconRotation += .iconRotationStep
         }
       }
     }
@@ -79,7 +79,7 @@ struct ExpandableTextView: View {
     if isExpanded {
       return textSizeWithoutLimit(
         availableWidth: textWidth
-      ).height + 32
+      ).height + ThemeLayout.spacingXL
     }
 
     return textSizeWithLimit(
@@ -168,6 +168,17 @@ extension Font {
 
 }
 
+// MARK: - Constants
+
+private extension String {
+  static let expandIcon: Self = "chevron.down"
+}
+
+private extension Double {
+  static let iconRotationStep: Self = 180
+}
+
+#if DEBUG
 struct ExpandableTextView_Preview: View {
 
   @State private var isExpanded = false
@@ -188,3 +199,4 @@ struct ExpandableTextView_Preview: View {
 #Preview {
   ExpandableTextView_Preview()
 }
+#endif

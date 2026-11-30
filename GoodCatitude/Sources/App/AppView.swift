@@ -16,14 +16,14 @@ struct AppView: View {
       TabView(selection: $store.selectedTab) {
         BreedSearchView(store: store.scope(state: \.search, action: \.search))
           .tabItem {
-            Label("Breeds", systemImage: "cat")
+            Label("Breeds", systemImage: .breedsTabIcon)
           }
           .toolbarBackground(.visible, for: .tabBar)
           .tag(AppFeature.Tab.breeds)
 
         FavouriteBreedsView(store: store.scope(state: \.favourites, action: \.favourites))
           .tabItem {
-            Label("Favourites", systemImage: "heart")
+            Label("Favourites", systemImage: .favouritesTabIcon)
           }
           .toolbarBackground(.visible, for: .tabBar)
           .tag(AppFeature.Tab.favourites)
@@ -42,6 +42,14 @@ struct AppView: View {
   }
 }
 
+// MARK: - Constants
+
+private extension String {
+  static let breedsTabIcon: Self = "cat"
+  static let favouritesTabIcon: Self = "heart"
+}
+
+#if DEBUG
 #Preview {
   AppView(
     store: Store(initialState: AppFeature.State()) {
@@ -52,3 +60,4 @@ struct AppView: View {
   )
   .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }
+#endif

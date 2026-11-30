@@ -13,19 +13,19 @@ struct BreedSearchView: View {
   @Bindable var store: StoreOf<BreedSearchFeature>
 
   private let gridColumns: [GridItem] = Array(
-    repeating: GridItem(.flexible(), spacing: 16),
-    count: 3
+    repeating: GridItem(.flexible(), spacing: ThemeLayout.spacingM),
+    count: .gridColumnCount
   )
 
   var body: some View {
-    VStack(spacing: 16) {
+    VStack(spacing: ThemeLayout.spacingM) {
       TextField("Search breeds", text: $store.searchQuery)
         .textFieldStyle(.roundedBorder)
         .autocorrectionDisabled()
-        .padding(horizontal: 24)
+        .padding(horizontal: ThemeLayout.spacingL)
 
       ScrollView {
-        LazyVGrid(columns: gridColumns, spacing: 16) {
+        LazyVGrid(columns: gridColumns, spacing: ThemeLayout.spacingM) {
           ForEach(store.breeds) { breed in
             BreedItemView(breed: breed) {
               send(.favouriteTapped(id: breed.id, isFavourite: !breed.isFavourite))
@@ -34,9 +34,9 @@ struct BreedSearchView: View {
           }
         }
         .padding(
-          leading: 24,
-          bottom: 24,
-          trailing: 24
+          leading: ThemeLayout.spacingL,
+          bottom: ThemeLayout.spacingL,
+          trailing: ThemeLayout.spacingL
         )
 
         if store.isLoading {
@@ -61,9 +61,9 @@ private struct BreedItemView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topTrailing) {
           Button(action: onFavouriteTapped) {
-            Image(systemName: breed.isFavourite ? "heart.fill" : "heart")
+            Image(systemName: breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
               .foregroundStyle(.red)
-              .padding(4)
+              .padding(ThemeLayout.spacingXS)
           }
         }
     }
@@ -71,6 +71,18 @@ private struct BreedItemView: View {
   }
 }
 
+// MARK: - Constants
+
+private extension Int {
+  static let gridColumnCount: Self = 3
+}
+
+private extension String {
+  static let favouriteIcon: Self = "heart.fill"
+  static let notFavouriteIcon: Self = "heart"
+}
+
+#if DEBUG
 #Preview {
   BreedSearchView(
     store: Store(initialState: BreedSearchFeature.State()) {
@@ -80,3 +92,4 @@ private struct BreedItemView: View {
     }
   )
 }
+#endif

@@ -58,6 +58,7 @@ struct PositionObservingView<Content: View>: View {
   
 }
 
+#if DEBUG
 private struct Preview_Content: View {
 
   @State private var offset = CGPoint.zero
@@ -73,7 +74,7 @@ private struct Preview_Content: View {
   }
 }
 
-
 #Preview {
   Preview_Content()
 }
+#endif

@@ -22,12 +22,12 @@ struct BreedDetailsView: View {
   var body: some View {
     PositionObservingScrollView(offset: $offset) {
       makeImageView(source: store.breed.image)
-        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .clipShape(RoundedRectangle(cornerRadius: .headerImageCornerRadius))
         .offset(y: -max(offset.y, 0))
 
-      VStack(spacing: 16) {
+      VStack(spacing: ThemeLayout.spacingM) {
         HStack(spacing: 0) {
-          VStack(alignment: .leading, spacing: 4) {
+          VStack(alignment: .leading, spacing: ThemeLayout.spacingXS) {
             Text(store.breed.name)
               .font(.title3)
               .foregroundStyle(.black)
@@ -49,56 +49,56 @@ struct BreedDetailsView: View {
           Spacer()
 
           Button { send(.favouriteTapped) } label: {
-            Image(systemName: store.breed.isFavourite ? "heart.fill" : "heart")
+            Image(systemName: store.breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
               .resizable()
               .scaledToFit()
-              .frame(width: 24, height: 24)
+              .frame(width: .favouriteIconSize, height: .favouriteIconSize)
               .foregroundStyle(.red)
           }
         }
         .frame(maxWidth: .infinity)
-        .padding(vertical: 8)
-        .padding(horizontal: 16)
+        .padding(vertical: ThemeLayout.spacingS)
+        .padding(horizontal: ThemeLayout.spacingM)
         .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: .cardCornerRadius))
         .overlay {
-          RoundedRectangle(cornerRadius: 12)
-            .stroke(.gray, lineWidth: 1)
+          RoundedRectangle(cornerRadius: .cardCornerRadius)
+            .stroke(.gray, lineWidth: .cardBorderWidth)
         }
-        .shadow(color: scheme.foregroundColor.opacity(0.3), radius: 10)
-        .padding(horizontal: 24)
+        .shadow(color: scheme.foregroundColor.opacity(.cardShadowOpacity), radius: .cardShadowRadius)
+        .padding(horizontal: ThemeLayout.spacingL)
 
         ScrollView(.horizontal) {
-          HStack(spacing: 16) {
-            ForEach(store.breed.temperament.split(separator: ", "), id: \.self) { temperament in
+          HStack(spacing: ThemeLayout.spacingM) {
+            ForEach(store.breed.temperament.split(separator: String.temperamentSeparator), id: \.self) { temperament in
               Text(temperament)
-                .padding(vertical: 8, horizontal: 16)
+                .padding(vertical: ThemeLayout.spacingS, horizontal: ThemeLayout.spacingM)
                 .background(Color.brown)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: .cardCornerRadius))
             }
           }
-          .padding(horizontal: 24)
+          .padding(horizontal: ThemeLayout.spacingL)
         }
 
         if let description = store.breed.description {
-          VStack(alignment: .leading, spacing: 8) {
+          VStack(alignment: .leading, spacing: ThemeLayout.spacingS) {
             Text("About")
               .font(.headline)
 
             ExpandableTextView(
               text: description,
-              lineLimit: 5,
+              lineLimit: .descriptionLineLimit,
               font: .callout,
               foregroundColor: scheme.foregroundColor,
               backgroundColor: scheme.backgroundColor,
               isExpanded: $subscriptionExpanded
             )
           }
-          .padding(horizontal: 24)
+          .padding(horizontal: ThemeLayout.spacingL)
         }
       }
-      .padding(bottom: 64)
-      .offset(y: -40)
+      .padding(bottom: ThemeLayout.spacingXXL)
+      .offset(y: .contentOverlapOffset)
     }
     .scrollIndicators(.hidden)
     .toolbar(.hidden, for: .tabBar)
@@ -117,14 +117,14 @@ struct BreedDetailsView: View {
         .resizable()
         .scaledToFill()
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: .imageCornerRadius))
 
     case .local(_, let data):
       Image(uiImage: UIImage(data: data) ?? UIImage())
         .resizable()
         .scaledToFill()
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: .imageCornerRadius))
 
     case .remote(_, let url):
       KFImage(URL(string: url))
@@ -166,12 +166,10 @@ struct BreedDetailsView: View {
       return nil
     }
 
-    let base: UInt32 = 127397
-
     var emoji = ""
 
     for scalar in countryCode.uppercased().unicodeScalars {
-      if let flagScalar = UnicodeScalar(base + scalar.value) {
+      if let flagScalar = UnicodeScalar(scalar.value + .flagScalarBase) {
         emoji.append(String(flagScalar))
       }
     }
@@ -185,6 +183,37 @@ struct BreedDetailsView: View {
 
 }
 
+// MARK: - Constants
+private extension CGFloat {
+  static let headerImageCornerRadius: Self = 24
+  static let cardCornerRadius: Self = 12
+  static let imageCornerRadius: Self = 8
+  static let cardBorderWidth: Self = 1
+  static let cardShadowRadius: Self = 10
+  static let contentOverlapOffset: Self = -40
+  static let favouriteIconSize: Self = 24
+}
+
+private extension Double {
+  static let cardShadowOpacity: Self = 0.3
+}
+
+private extension Int {
+  static let descriptionLineLimit: Self = 5
+}
+
+private extension UInt32 {
+  static let flagScalarBase: Self = 127397
+}
+
+private extension String {
+  static let favouriteIcon: Self = "heart.fill"
+  static let notFavouriteIcon: Self = "heart"
+  static let temperamentSeparator: Self = ", "
+}
+
+// MARK: - Previews
+#if DEBUG
 #Preview {
   let mockBreed = CatBreed(
     id: "1",
@@ -205,3 +234,4 @@ struct BreedDetailsView: View {
     }
   )
 }
+#endif

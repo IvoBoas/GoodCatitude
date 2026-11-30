@@ -8,7 +8,6 @@
 import SwiftUI
 import Kingfisher
 
-
 struct CatBreedEntryView: View {
 
   @Environment(\.colorScheme) var scheme
@@ -19,31 +18,31 @@ struct CatBreedEntryView: View {
   var body: some View {
     CatBreedEntryImage(source: breed.image)
       .scaledToFill()
-      .frame(width: 100)
+      .frame(width: .entryImageWidth)
       .clipped()
       .overlay {
         ZStack(alignment: .bottomLeading) {
           LinearGradient(
-            gradient: Gradient(colors: [.clear, .black.opacity(0.8)]),
+            gradient: Gradient(colors: [.clear, .black.opacity(.entryGradientOpacity)]),
             startPoint: .center,
             endPoint: .bottom
           )
 
           makeOverlay()
-            .padding(.horizontal, 4)
-            .padding(.bottom, 8)
+            .padding(.horizontal, ThemeLayout.spacingXS)
+            .padding(.bottom, ThemeLayout.spacingS)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: 8))
+      .clipShape(RoundedRectangle(cornerRadius: .entryCornerRadius))
   }
 
   @ViewBuilder
   private func makeOverlay() -> some View {
     if showLifespan {
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: ThemeLayout.spacingXXS) {
         Text(breed.name)
           .font(.caption2.bold())
-          .lineLimit(2)
+          .lineLimit(.entryNameLineLimit)
           .multilineTextAlignment(.leading)
           .foregroundStyle(.white)
 
@@ -55,7 +54,7 @@ struct CatBreedEntryView: View {
     } else {
       Text(breed.name)
         .font(.caption2.bold())
-        .lineLimit(2)
+        .lineLimit(.entryNameLineLimit)
         .multilineTextAlignment(.leading)
         .foregroundStyle(.white)
     }
@@ -99,6 +98,22 @@ struct CatBreedEntryImage: View {
 
 }
 
+// MARK: - Constants
+
+private extension CGFloat {
+  static let entryImageWidth: Self = 100
+  static let entryCornerRadius: Self = 8
+}
+
+private extension Double {
+  static let entryGradientOpacity: Self = 0.8
+}
+
+private extension Int {
+  static let entryNameLineLimit: Self = 2
+}
+
+#if DEBUG
 #Preview {
   CatBreedEntryView(
     breed: CatBreed(
@@ -116,3 +131,4 @@ struct CatBreedEntryImage: View {
     showLifespan: false
   )
 }
+#endif

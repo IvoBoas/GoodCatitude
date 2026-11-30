@@ -13,13 +13,13 @@ struct FavouriteBreedsView: View {
   @Bindable var store: StoreOf<FavouriteBreedsFeature>
 
   private let gridColumns: [GridItem] = Array(
-    repeating: GridItem(.flexible(), spacing: 16),
-    count: 3
+    repeating: GridItem(.flexible(), spacing: ThemeLayout.spacingM),
+    count: .gridColumnCount
   )
 
   var body: some View {
     ScrollView {
-      LazyVGrid(columns: gridColumns, spacing: 16) {
+      LazyVGrid(columns: gridColumns, spacing: ThemeLayout.spacingM) {
         ForEach(store.breeds) { breed in
           NavigationLink(state: AppFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
             CatBreedEntryView(breed: breed, showLifespan: true)
@@ -28,18 +28,18 @@ struct FavouriteBreedsView: View {
                 Button {
                   send(.favouriteTapped(id: breed.id, isFavourite: !breed.isFavourite))
                 } label: {
-                  Image(systemName: breed.isFavourite ? "heart.fill" : "heart")
+                  Image(systemName: breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
                     .foregroundStyle(.red)
-                    .padding(4)
+                    .padding(ThemeLayout.spacingXS)
                 }
               }
           }
         }
       }
       .padding(
-        leading: 24,
-        bottom: 24,
-        trailing: 24
+        leading: ThemeLayout.spacingL,
+        bottom: ThemeLayout.spacingL,
+        trailing: ThemeLayout.spacingL
       )
 
       if store.isLoading {
@@ -52,6 +52,18 @@ struct FavouriteBreedsView: View {
   }
 }
 
+// MARK: - Constants
+
+private extension Int {
+  static let gridColumnCount: Self = 3
+}
+
+private extension String {
+  static let favouriteIcon: Self = "heart.fill"
+  static let notFavouriteIcon: Self = "heart"
+}
+
+#if DEBUG
 #Preview {
   FavouriteBreedsView(
     store: Store(initialState: FavouriteBreedsFeature.State()) {
@@ -62,3 +74,4 @@ struct FavouriteBreedsView: View {
     }
   )
 }
+#endif
