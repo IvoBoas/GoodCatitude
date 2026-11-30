@@ -10,81 +10,84 @@ import Foundation
 
 @Reducer
 struct BreedSearchFeature {
-  @Dependency(\.breedAPIService) var breedAPIService
-  @Dependency(\.breedStorageService) var breedStorageService
-  @Dependency(\.continuousClock) var clock
+	@Dependency(\.breedAPIService) var breedAPIService
+	@Dependency(\.breedStorageService) var breedStorageService
+	@Dependency(\.continuousClock) var clock
 
-  @ObservableState
-  struct State: Equatable {
-    var breeds: [CatBreed] = []
-    var searchQuery = ""
-    var pagination = Pagination()
-    var isSearching = false
-    var path = StackState<Path.State>()
-    @Presents var alert: AlertState<Action.AlertAction>?
+	enum Loading: Equatable {
+		case page
+		case search
+	}
 
-    var isLoading: Bool {
-      pagination.isLoading || isSearching
-    }
+	struct Pagination: Equatable {
+		enum Source: Equatable {
+			case remote
+			case local
+		}
 
-    func isLastBreed(id: String) -> Bool {
-      breeds.last?.id == id || breeds.isEmpty
-    }
-  }
+		var page = 0
+		var limit = 12
+		var prefetchThreshold = 6
+		var hasMorePages = true
+		var source: Source = .remote
+	}
 
-  struct Pagination: Equatable {
-    enum Source: Equatable {
-      case remote
-      case local
-    }
+	@ObservableState
+	struct State: Equatable {
+		var breeds: [CatBreed] = []
+		var searchQuery = ""
+		var pagination = Pagination()
+		var loading: Loading?
+		var path = StackState<Path.State>()
+		@Presents var alert: AlertState<Action.AlertAction>?
 
-    var page = 0
-    var limit = 12
-    var hasMorePages = true
-    var isLoading = false
-    var source = Source.remote
+		var canLoadNextPage: Bool {
+			pagination.hasMorePages && loading == nil
+		}
 
-    var canLoadNextPage: Bool {
-      hasMorePages && !isLoading
-    }
-  }
+		func shouldLoadNextPage(afterBreedAppeared id: String) -> Bool {
+			searchQuery.isEmpty
+				&& canLoadNextPage
+				&& breeds.suffix(pagination.prefetchThreshold).contains { $0.id == id }
+		}
+	}
 
-  enum Action: ViewAction, BindableAction, Equatable {
-    enum ViewAction: Equatable {
-      case onAppear
-      case reload
-      case breedAppeared(id: String)
-      case favoriteTapped(id: String, isFavorite: Bool)
-      case breedTapped(id: String)
-    }
+	enum Action: ViewAction, BindableAction, Equatable {
+		enum ViewAction: Equatable {
+			case onAppear
+			case reload
+			case breedAppeared(id: String)
+			case favoriteTapped(id: String, isFavorite: Bool)
+			case breedTapped(id: String)
+		}
 
-    enum InternalAction: Equatable {
-      case searchQueryDebounced
-      case pageLoaded([CatBreed])
-      case pageFailed(FailureType)
-      case searchLoaded([CatBreed])
-      case searchFailed(query: String, FailureType)
-    }
+		enum InternalAction: Equatable {
+			case searchQueryDebounced
+			case pageLoaded([CatBreed])
+			case pageFailed(FailureType)
+			case searchLoaded([CatBreed])
+			case searchFailed(query: String, FailureType)
+		}
 
-    enum DelegateAction: Equatable {
-      case didToggleFavorite(id: String, isFavorite: Bool)
-      case didUpdateFavorite
-    }
+		enum DelegateAction: Equatable {
+			case didToggleFavorite(id: String, isFavorite: Bool)
+			case didUpdateFavorite
+		}
 
-    enum AlertAction: Equatable {}
+		enum AlertAction: Equatable {}
 
-    case view(ViewAction)
-    case `internal`(InternalAction)
-    case delegate(DelegateAction)
-    case alert(PresentationAction<AlertAction>)
-    case path(StackActionOf<Path>)
-    case binding(BindingAction<State>)
-  }
+		case view(ViewAction)
+		case `internal`(InternalAction)
+		case delegate(DelegateAction)
+		case alert(PresentationAction<AlertAction>)
+		case path(StackActionOf<Path>)
+		case binding(BindingAction<State>)
+	}
 
-  @Reducer
-  enum Path {
-    case details(BreedDetailsFeature)
-  }
+	@Reducer
+	enum Path {
+		case details(BreedDetailsFeature)
+	}
 
 	enum CancelID {
 		case searchQuery
@@ -92,21 +95,21 @@ struct BreedSearchFeature {
 		case search
 	}
 
-  var body: some ReducerOf<Self> {
-    BindingReducer()
+	var body: some ReducerOf<Self> {
+		BindingReducer()
 
-    Reduce { state, action in
-      switch action {
-      case let .view(action): viewBody(action, state: &state)
-      case let .internal(action): internalBody(action, state: &state)
-      case let .path(action): pathBody(action, state: &state)
-      case let .binding(action): bindingBody(action, state: &state)
-      case .delegate, .alert: .none
-      }
-    }
-    .ifLet(\.$alert, action: \.alert)
-    .forEach(\.path, action: \.path)
-  }
+		Reduce { state, action in
+			switch action {
+			case let .view(action): viewBody(action, state: &state)
+			case let .internal(action): internalBody(action, state: &state)
+			case let .path(action): pathBody(action, state: &state)
+			case let .binding(action): bindingBody(action, state: &state)
+			case .delegate, .alert: .none
+			}
+		}
+		.ifLet(\.$alert, action: \.alert)
+		.forEach(\.path, action: \.path)
+	}
 }
 
 extension BreedSearchFeature.Path.State: Equatable {}
@@ -114,190 +117,189 @@ extension BreedSearchFeature.Path.Action: Equatable {}
 
 // MARK: Bodies
 private extension BreedSearchFeature {
-  func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case .onAppear:
-      guard state.breeds.isEmpty, !state.isLoading, state.searchQuery.isEmpty else { return .none }
-      return fetchNextPage(state: &state)
+	func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
+		switch action {
+		case .onAppear:
+			guard state.breeds.isEmpty, state.loading == nil, state.searchQuery.isEmpty else { return .none }
+			return fetchNextPage(state: &state)
 
-    case .reload:
-      return search(state: &state)
+		case .reload:
+			return search(state: &state)
 
-    case let .breedAppeared(id):
-      guard state.isLastBreed(id: id), state.searchQuery.isEmpty else { return .none }
+		case let .breedAppeared(id):
+			guard state.shouldLoadNextPage(afterBreedAppeared: id) else { return .none }
 
-      if state.pagination.canLoadNextPage {
-        state.alert = nil
-      }
+			state.alert = nil
 
-      return fetchNextPage(state: &state)
+			return fetchNextPage(state: &state)
 
-    case let .favoriteTapped(id, isFavorite):
-      if let index = state.breeds.firstIndex(where: { $0.id == id }) {
-        state.breeds[index].isFavorite = isFavorite
-      }
+		case let .favoriteTapped(id, isFavorite):
+			if let index = state.breeds.firstIndex(where: { $0.id == id }) {
+				state.breeds[index].isFavorite = isFavorite
+			}
 
-      return .send(.delegate(.didToggleFavorite(id: id, isFavorite: isFavorite)))
+			return .send(.delegate(.didToggleFavorite(id: id, isFavorite: isFavorite)))
 
-    case let .breedTapped(id):
-      guard let breed = state.breeds.first(where: { $0.id == id }) else { return .none }
-      state.path.append(.details(BreedDetailsFeature.State(breed: breed)))
-      return .none
-    }
-  }
+		case let .breedTapped(id):
+			guard let breed = state.breeds.first(where: { $0.id == id }) else { return .none }
+			state.path.append(.details(BreedDetailsFeature.State(breed: breed)))
+			return .none
+		}
+	}
 
-  func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case .searchQueryDebounced:
-      return search(state: &state)
+	func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
+		switch action {
+		case .searchQueryDebounced:
+			return search(state: &state)
 
-    case let .pageLoaded(breeds):
-      state.pagination.isLoading = false
+		case let .pageLoaded(breeds):
+			state.loading = nil
 
-      guard !breeds.isEmpty else {
-        state.pagination.hasMorePages = false
+			guard !breeds.isEmpty else {
+				state.pagination.hasMorePages = false
 
-        return .none
-      }
+				return .none
+			}
 
-      state.pagination.page += 1
-      state.breeds += breeds.filter { newBreed in
-        !state.breeds.contains { $0.id == newBreed.id }
-      }
+			state.pagination.page += 1
+			state.breeds += breeds.filter { newBreed in
+				!state.breeds.contains { $0.id == newBreed.id }
+			}
 
-      return storeBreeds(breeds)
+			return storeBreeds(breeds)
 
-    case let .pageFailed(failure):
-      state.alert = .failure(message: failure.message)
-      state.pagination.isLoading = false
-      state.pagination.source = .local
+		case let .pageFailed(failure):
+			state.alert = .failure(message: failure.message)
+			state.pagination.source = .local
 
-      return fetchNextPage(state: &state)
+			return fetchPage(state.pagination)
 
-    case let .searchLoaded(breeds):
-      state.isSearching = false
-      state.breeds = breeds
+		case let .searchLoaded(breeds):
+			state.loading = nil
+			state.breeds = breeds
 
-      return storeBreeds(breeds)
+			return storeBreeds(breeds)
 
-    case let .searchFailed(query, failure):
-      state.alert = .failure(message: failure.message)
+		case let .searchFailed(query, failure):
+			state.alert = .failure(message: failure.message)
 
-      return searchStoredBreeds(query: query)
-    }
-  }
+			return searchStoredBreeds(query: query)
+		}
+	}
 
-  func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case let .element(id, .details(.delegate(.didUpdateFavorite))):
-      guard case let .details(details) = state.path[id: id] else {
-        return .none
-      }
+	func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
+		switch action {
+		case let .element(id, .details(.delegate(.didUpdateFavorite))):
+			guard case let .details(details) = state.path[id: id] else {
+				return .none
+			}
 
-      if let index = state.breeds.firstIndex(where: { $0.id == details.breed.id }) {
-        state.breeds[index].isFavorite = details.breed.isFavorite
-      }
+			if let index = state.breeds.firstIndex(where: { $0.id == details.breed.id }) {
+				state.breeds[index].isFavorite = details.breed.isFavorite
+			}
 
-      return .send(.delegate(.didUpdateFavorite))
+			return .send(.delegate(.didUpdateFavorite))
 
-    default:
-      return .none
-    }
-  }
+		default:
+			return .none
+		}
+	}
 
-  func bindingBody(_ action: BindingAction<State>, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case \.searchQuery: debounceSearch()
-    default: .none
-    }
-  }
+	func bindingBody(_ action: BindingAction<State>, state: inout State) -> EffectOf<Self> {
+		switch action {
+		case \.searchQuery: debounceSearch()
+		default: .none
+		}
+	}
 }
 
 // MARK: Effects
 private extension BreedSearchFeature {
-  func search(state: inout State) -> EffectOf<Self> {
-    state.breeds = []
-    state.alert = nil
-    state.pagination = Pagination()
-    state.isSearching = !state.searchQuery.isEmpty
+	func search(state: inout State) -> EffectOf<Self> {
+		state.breeds = []
+		state.alert = nil
+		state.pagination = Pagination()
 
-    guard state.isSearching else {
-      return .merge(
-        .cancel(id: CancelID.search),
-        fetchNextPage(state: &state)
-      )
-    }
+		guard !state.searchQuery.isEmpty else {
+			state.loading = .page
 
-    return .merge(
-      .cancel(id: CancelID.page),
-      searchBreeds(query: state.searchQuery)
-    )
-  }
+			return .merge(
+				.cancel(id: CancelID.search),
+				fetchPage(state.pagination)
+			)
+		}
 
-  func debounceSearch() -> EffectOf<Self> {
-    .run { send in
-      try await clock.sleep(for: .milliseconds(150))
-      await send(.internal(.searchQueryDebounced))
-    }
-    .cancellable(id: CancelID.searchQuery, cancelInFlight: true)
-  }
+		state.loading = .search
 
-  func fetchNextPage(state: inout State) -> EffectOf<Self> {
-    guard state.pagination.canLoadNextPage else {
-      return .none
-    }
+		return .merge(
+			.cancel(id: CancelID.page),
+			searchBreeds(query: state.searchQuery)
+		)
+	}
 
-    state.pagination.isLoading = true
+	func debounceSearch() -> EffectOf<Self> {
+		.run { send in
+			try await clock.sleep(for: .milliseconds(150))
+			await send(.internal(.searchQueryDebounced))
+		}
+		.cancellable(id: CancelID.searchQuery, cancelInFlight: true)
+	}
 
-    let pagination = state.pagination
+	func fetchNextPage(state: inout State) -> EffectOf<Self> {
+		guard state.canLoadNextPage else { return .none }
 
-    switch pagination.source {
-    case .remote:
-      return .run { send in
-        let breeds = try await breedAPIService.fetchBreeds(page: pagination.page, limit: pagination.limit)
+		state.loading = .page
 
-        await send(.internal(.pageLoaded(breeds)))
-      } catch: { error, send in
-        await send(.internal(.pageFailed(FailureType(error: error))))
-      }
-      .cancellable(id: CancelID.page, cancelInFlight: true)
+		return fetchPage(state.pagination)
+	}
 
-    case .local:
-      return .run { send in
-        let breeds = await breedStorageService.fetchBreeds(page: pagination.page, limit: pagination.limit)
-        await send(.internal(.pageLoaded(breeds)))
-      }
-      .cancellable(id: CancelID.page, cancelInFlight: true)
-    }
-  }
+	func fetchPage(_ pagination: Pagination) -> EffectOf<Self> {
+		switch pagination.source {
+		case .remote:
+			return .run { send in
+				let breeds = try await breedAPIService.fetchBreeds(page: pagination.page, limit: pagination.limit)
 
-  func searchBreeds(query: String) -> EffectOf<Self> {
-    .run { send in
-      await send(.internal(.searchLoaded(try await breedAPIService.searchBreeds(query: query))))
-    } catch: { error, send in
-      await send(.internal(.searchFailed(query: query, FailureType(error: error))))
-    }
-    .cancellable(id: CancelID.search, cancelInFlight: true)
-  }
+				await send(.internal(.pageLoaded(breeds)))
+			} catch: { error, send in
+				await send(.internal(.pageFailed(FailureType(error: error))))
+			}.cancellable(id: CancelID.page, cancelInFlight: true)
 
-  func searchStoredBreeds(query: String) -> EffectOf<Self> {
-    .run { send in
+		case .local:
+			return .run { send in
+				let breeds = await breedStorageService.fetchBreeds(page: pagination.page, limit: pagination.limit)
+				await send(.internal(.pageLoaded(breeds)))
+			}
+			.cancellable(id: CancelID.page, cancelInFlight: true)
+		}
+	}
+
+	func searchBreeds(query: String) -> EffectOf<Self> {
+		.run { send in
+			let breeds = try await breedAPIService.searchBreeds(query: query)
+			await send(.internal(.searchLoaded(breeds)))
+		} catch: { error, send in
+			await send(.internal(.searchFailed(query: query, FailureType(error: error))))
+		}.cancellable(id: CancelID.search, cancelInFlight: true)
+	}
+
+	func searchStoredBreeds(query: String) -> EffectOf<Self> {
+		.run { send in
 			let breeds = await breedStorageService.searchBreeds(query: query)
-      await send(.internal(.searchLoaded(breeds)))
-    }
-    .cancellable(id: CancelID.search, cancelInFlight: true)
-  }
+			await send(.internal(.searchLoaded(breeds)))
+		}
+		.cancellable(id: CancelID.search, cancelInFlight: true)
+	}
 
-  func storeBreeds(_ breeds: [CatBreed]) -> EffectOf<Self> {
-    .run { _ in try? await breedStorageService.saveBreeds(breeds) }
-  }
+	func storeBreeds(_ breeds: [CatBreed]) -> EffectOf<Self> {
+		.run { _ in try? await breedStorageService.saveBreeds(breeds) }
+	}
 }
 
 // MARK: Factory
 private extension AlertState where Action == BreedSearchFeature.Action.AlertAction {
-  static func failure(message: String) -> Self {
-    AlertState {
-      TextState(message)
-    }
-  }
+	static func failure(message: String) -> Self {
+		AlertState {
+			TextState(message)
+		}
+	}
 }

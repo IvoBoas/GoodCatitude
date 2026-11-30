@@ -29,11 +29,11 @@ final class BreedSearchFeatureTests: XCTestCase {
     let (store, _) = makeSUT()
 
     await store.send(.view(.onAppear)) {
-      $0.pagination.isLoading = true
+      $0.loading = .page
     }
 
     await store.receive(.internal(.pageLoaded(breeds))) {
-      $0.pagination.isLoading = false
+      $0.loading = nil
       $0.pagination.page = 1
       $0.breeds = breeds
     }
@@ -47,11 +47,11 @@ final class BreedSearchFeatureTests: XCTestCase {
     }
 
     await store.send(.view(.onAppear)) {
-      $0.pagination.isLoading = true
+      $0.loading = .page
     }
 
     await store.receive(.internal(.pageLoaded([]))) {
-      $0.pagination.isLoading = false
+      $0.loading = nil
       $0.pagination.hasMorePages = false
     }
 
@@ -67,7 +67,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     }
 
     await store.send(.view(.onAppear)) {
-      $0.pagination.isLoading = true
+      $0.loading = .page
     }
 
     await store.receive(.internal(.pageFailed(failure))) {
@@ -76,7 +76,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     }
 
     await store.receive(.internal(.pageLoaded(breeds))) {
-      $0.pagination.isLoading = false
+      $0.loading = nil
       $0.pagination.page = 1
       $0.breeds = breeds
     }
@@ -85,15 +85,18 @@ final class BreedSearchFeatureTests: XCTestCase {
   }
 
   func testFetchNextPage_IsAlreadyLoading() async {
-    let (store, _) = makeSUT(pagination: BreedSearchFeature.Pagination(isLoading: true))
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds, loading: .page)
 
-    await store.send(.view(.breedAppeared(id: "1")))
+    await store.send(.view(.breedAppeared(id: "2")))
   }
 
   func testFetchNextPage_NoMorePages() async {
-    let (store, _) = makeSUT(pagination: BreedSearchFeature.Pagination(hasMorePages: false))
+    let (store, _) = makeSUT(
+      breeds: TestsSeeds.breedSeeds,
+      pagination: BreedSearchFeature.Pagination(hasMorePages: false)
+    )
 
-    await store.send(.view(.breedAppeared(id: "1")))
+    await store.send(.view(.breedAppeared(id: "2")))
   }
 
   func testPageLoaded_StoresBreeds() async {
@@ -104,11 +107,11 @@ final class BreedSearchFeatureTests: XCTestCase {
     }
 
     await store.send(.view(.onAppear)) {
-      $0.pagination.isLoading = true
+      $0.loading = .page
     }
 
     await store.receive(.internal(.pageLoaded(breeds))) {
-      $0.pagination.isLoading = false
+      $0.loading = nil
       $0.pagination.page = 1
       $0.breeds = breeds
     }
@@ -127,11 +130,12 @@ final class BreedSearchFeatureTests: XCTestCase {
 
     await store.send(.view(.reload)) {
       $0.breeds = []
-      $0.pagination = BreedSearchFeature.Pagination(isLoading: true)
+      $0.pagination = BreedSearchFeature.Pagination()
+      $0.loading = .page
     }
 
     await store.receive(.internal(.pageLoaded(breeds))) {
-      $0.pagination.isLoading = false
+      $0.loading = nil
       $0.pagination.page = 1
       $0.breeds = breeds
     }
@@ -145,11 +149,11 @@ final class BreedSearchFeatureTests: XCTestCase {
 
     await store.send(.view(.reload)) {
       $0.breeds = []
-      $0.isSearching = true
+      $0.loading = .search
     }
 
     await store.receive(.internal(.searchLoaded([siamese]))) {
-      $0.isSearching = false
+      $0.loading = nil
       $0.breeds = [siamese]
     }
 
@@ -165,7 +169,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     }
 
     await store.send(.view(.reload)) {
-      $0.isSearching = true
+      $0.loading = .search
     }
 
     await store.receive(.internal(.searchFailed(query: "beng", failure))) {
@@ -173,7 +177,7 @@ final class BreedSearchFeatureTests: XCTestCase {
     }
 
     await store.receive(.internal(.searchLoaded([bengal]))) {
-      $0.isSearching = false
+      $0.loading = nil
       $0.breeds = [bengal]
     }
 
@@ -185,11 +189,11 @@ final class BreedSearchFeatureTests: XCTestCase {
     let (store, _) = makeSUT(breeds: [breed])
 
     await store.send(.view(.breedAppeared(id: "0"))) {
-      $0.pagination.isLoading = true
+      $0.loading = .page
     }
 
     await store.receive(.internal(.pageLoaded(TestsSeeds.breedSeeds))) {
-      $0.pagination.isLoading = false
+      $0.loading = nil
       $0.pagination.page = 1
       $0.breeds = [breed] + TestsSeeds.breedSeeds
     }
@@ -200,7 +204,40 @@ final class BreedSearchFeatureTests: XCTestCase {
   func testBreedAppeared_WithNonMatchingId() async {
     let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds)
 
-    await store.send(.view(.breedAppeared(id: "1")))
+    await store.send(.view(.breedAppeared(id: "missing")))
+  }
+
+  func testBreedAppeared_WithinPrefetchThreshold_FetchesNextPage() async {
+    let breeds = TestsSeeds.breedSeeds
+    let (store, _) = makeSUT(breeds: breeds)
+
+    await store.send(.view(.breedAppeared(id: breeds[0].id))) {
+      $0.loading = .page
+    }
+
+    await store.receive(.internal(.pageLoaded(breeds))) {
+      $0.loading = nil
+      $0.pagination.page = 1
+    }
+
+    await store.finish()
+  }
+
+  func testBreedAppeared_OutsidePrefetchThreshold() async {
+    let breeds = TestsSeeds.breedSeeds
+    let (store, _) = makeSUT(
+      breeds: breeds,
+      pagination: BreedSearchFeature.Pagination(prefetchThreshold: 1)
+    )
+
+    await store.send(.view(.breedAppeared(id: breeds[0].id)))
+  }
+
+  func testBreedAppeared_WhileSearching() async {
+    let breeds = TestsSeeds.breedSeeds
+    let (store, _) = makeSUT(breeds: breeds, searchQuery: "beng")
+
+    await store.send(.view(.breedAppeared(id: breeds[0].id)))
   }
 
   func testFavoriteTapped_UpdatesBreedAndNotifiesParent() async {
@@ -245,11 +282,11 @@ final class BreedSearchFeatureTests: XCTestCase {
 
     await store.receive(.internal(.searchQueryDebounced)) {
       $0.breeds = []
-      $0.pagination.isLoading = true
+      $0.loading = .page
     }
 
     await store.receive(.internal(.pageLoaded(breeds))) {
-      $0.pagination.isLoading = false
+      $0.loading = nil
       $0.pagination.page = 1
       $0.breeds = breeds
     }
@@ -263,6 +300,7 @@ extension BreedSearchFeatureTests {
     breeds: [CatBreed] = [],
     searchQuery: String = "",
     pagination: BreedSearchFeature.Pagination = BreedSearchFeature.Pagination(),
+    loading: BreedSearchFeature.Loading? = nil,
     dependencies: (inout DependencyValues) -> Void = { _ in }
   ) -> (TestStoreOf<BreedSearchFeature>, TestClock<Duration>) {
     let clock = TestClock()
@@ -271,7 +309,8 @@ extension BreedSearchFeatureTests {
       initialState: BreedSearchFeature.State(
         breeds: breeds,
         searchQuery: searchQuery,
-        pagination: pagination
+        pagination: pagination,
+        loading: loading
       )
     ) {
       BreedSearchFeature()

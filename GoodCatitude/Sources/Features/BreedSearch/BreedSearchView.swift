@@ -43,10 +43,8 @@ struct BreedSearchView: View {
 					.onAppear { send(.breedAppeared(id: breed.id)) }
 				}
 
-				if store.isLoading {
-					ForEach(0..<skeletonCount, id: \.self) { _ in
-						BreedListItemView.Loading()
-					}
+				ForEach(0..<skeletonCount, id: \.self) { _ in
+					BreedListItemView.Loading()
 				}
 			}
 			.padding(.spacingL)
@@ -82,12 +80,20 @@ struct BreedSearchView: View {
 // MARK: - Helpers
 private extension BreedSearchView {
 	var isEmpty: Bool {
-		store.breeds.isEmpty && !store.isLoading
+		store.breeds.isEmpty && store.loading == nil
 	}
 
 	var skeletonCount: Int {
-		let rows: Int = store.breeds.isEmpty ? .initialSkeletonRows : .paginationSkeletonRows
-		return rows * .gridColumnCount
+		guard store.loading != nil else { return 0 }
+		return store.breeds.isEmpty ? initialSkeletonCount : paginationSkeletonCount
+	}
+
+	var initialSkeletonCount: Int {
+		.initialSkeletonRows * .gridColumnCount
+	}
+
+	var paginationSkeletonCount: Int {
+		.gridColumnCount - store.breeds.count % .gridColumnCount
 	}
 }
 
@@ -95,7 +101,6 @@ private extension BreedSearchView {
 private extension Int {
 	static let gridColumnCount: Self = 3
 	static let initialSkeletonRows: Self = 4
-	static let paginationSkeletonRows: Self = 1
 }
 
 // MARK: - Preview
