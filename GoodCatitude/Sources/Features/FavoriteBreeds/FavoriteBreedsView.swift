@@ -22,18 +22,17 @@ struct FavoriteBreedsView: View {
 			ScrollView {
 				LazyVGrid(columns: gridColumns, spacing: .spacingM) {
 					ForEach(store.breeds) { breed in
-						NavigationLink(state: FavoriteBreedsFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
-							CatBreedEntryView(breed: breed, showLifespan: true)
-								.frame(maxHeight: .infinity, alignment: .top)
-								.overlay(alignment: .topTrailing) {
-									Button {
-										send(.favoriteTapped(id: breed.id, isFavorite: !breed.isFavorite))
-									} label: {
-										Image(systemName: breed.isFavorite ? .favoriteIcon : .notFavoriteIcon)
-											.foregroundStyle(.red)
-											.padding(.spacingXS)
-									}
-								}
+						BreedListItemView(breed: breed) { action in
+							switch action {
+							case .favorite: send(.favoriteTapped(id: breed.id, isFavorite: !breed.isFavorite))
+							case .card: send(.breedTapped(id: breed.id))
+							}
+						}
+					}
+
+					if store.isLoading, store.breeds.isEmpty {
+						ForEach(0..<Int.skeletonCount, id: \.self) { _ in
+							BreedListItemView.Loading()
 						}
 					}
 				}
@@ -42,10 +41,6 @@ struct FavoriteBreedsView: View {
 					bottom: .spacingL,
 					trailing: .spacingL
 				)
-
-				if store.isLoading {
-					ProgressView()
-				}
 			}
 			.scrollIndicators(.hidden)
 			.onAppear { send(.onAppear) }
@@ -62,11 +57,7 @@ struct FavoriteBreedsView: View {
 // MARK: - Constants
 private extension Int {
 	static let gridColumnCount: Self = 3
-}
-
-private extension String {
-	static let favoriteIcon: Self = "heart.fill"
-	static let notFavoriteIcon: Self = "heart"
+	static let skeletonCount: Self = gridColumnCount * 4
 }
 
 // MARK: - Preview

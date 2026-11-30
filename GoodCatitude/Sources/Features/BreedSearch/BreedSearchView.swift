@@ -28,10 +28,19 @@ struct BreedSearchView: View {
         ScrollView {
           LazyVGrid(columns: gridColumns, spacing: .spacingM) {
             ForEach(store.breeds) { breed in
-              BreedItemView(breed: breed) {
-                send(.favoriteTapped(id: breed.id, isFavorite: !breed.isFavorite))
+              BreedListItemView(breed: breed) { action in
+                switch action {
+                case .favorite: send(.favoriteTapped(id: breed.id, isFavorite: !breed.isFavorite))
+                case .card: send(.breedTapped(id: breed.id))
+                }
               }
               .onAppear { send(.breedAppeared(id: breed.id)) }
+            }
+
+            if store.isLoading {
+              ForEach(0..<skeletonCount, id: \.self) { _ in
+                BreedListItemView.Loading()
+              }
             }
           }
           .padding(
@@ -39,10 +48,6 @@ struct BreedSearchView: View {
             bottom: .spacingL,
             trailing: .spacingL
           )
-
-          if store.isLoading {
-            ProgressView()
-          }
         }
         .scrollIndicators(.hidden)
         .refreshable { send(.reload) }
@@ -56,36 +61,18 @@ struct BreedSearchView: View {
 			}
     }
   }
-}
 
-private struct BreedItemView: View {
-  let breed: CatBreed
-  let onFavoriteTapped: () -> Void
-
-  var body: some View {
-    NavigationLink(state: BreedSearchFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
-      CatBreedEntryView(breed: breed, showLifespan: false)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .overlay(alignment: .topTrailing) {
-          Button(action: onFavoriteTapped) {
-            Image(systemName: breed.isFavorite ? .favoriteIcon : .notFavoriteIcon)
-              .foregroundStyle(.red)
-              .padding(.spacingXS)
-          }
-        }
-    }
-    .buttonStyle(.borderless)
+  private var skeletonCount: Int {
+    let rows = store.breeds.isEmpty ? Int.initialSkeletonRows : .paginationSkeletonRows
+    return rows * .gridColumnCount
   }
 }
 
 // MARK: - Constants
 private extension Int {
   static let gridColumnCount: Self = 3
-}
-
-private extension String {
-  static let favoriteIcon: Self = "heart.fill"
-  static let notFavoriteIcon: Self = "heart"
+  static let initialSkeletonRows: Self = 4
+  static let paginationSkeletonRows: Self = 1
 }
 
 // MARK: - Preview

@@ -274,6 +274,21 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.finish()
   }
 
+  func testBreedTapped_PushesDetails() async {
+    let breeds = TestsSeeds.breedSeedsRemote
+    let (store, _) = makeSUT(breeds: breeds)
+
+    await store.send(.view(.breedTapped(id: breeds[0].id))) {
+      $0.path.append(.details(BreedDetailsFeature.State(breed: breeds[0])))
+    }
+  }
+
+  func testBreedTapped_WithNonMatchingId() async {
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote)
+
+    await store.send(.view(.breedTapped(id: "missing")))
+  }
+
   func testSearchQueryBinding_EmptyQuery() async {
     let breeds = TestsSeeds.breedSeedsLoading
     let (store, clock) = makeSUT(

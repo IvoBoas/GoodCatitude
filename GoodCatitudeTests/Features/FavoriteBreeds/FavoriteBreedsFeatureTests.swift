@@ -106,6 +106,21 @@ final class FavoriteBreedsFeatureTests: XCTestCase {
 
     await store.finish()
   }
+
+  func testBreedTapped_PushesDetails() async {
+    let breeds = TestsSeeds.breedSeedsRemote
+    let store = makeSUT(favoriteBreeds: breeds)
+
+    await store.send(.view(.breedTapped(id: breeds[0].id))) {
+      $0.path.append(.details(BreedDetailsFeature.State(breed: breeds[0])))
+    }
+  }
+
+  func testBreedTapped_WithNonMatchingId() async {
+    let store = makeSUT(favoriteBreeds: TestsSeeds.breedSeedsRemote)
+
+    await store.send(.view(.breedTapped(id: "missing")))
+  }
 }
 
 extension FavoriteBreedsFeatureTests {

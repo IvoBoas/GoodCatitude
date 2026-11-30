@@ -25,6 +25,7 @@ struct FavoriteBreedsFeature {
       case onAppear
       case reload
       case favoriteTapped(id: String, isFavorite: Bool)
+      case breedTapped(id: String)
     }
 
     enum InternalAction: Equatable {
@@ -84,6 +85,15 @@ private extension FavoriteBreedsFeature {
 
     case let .favoriteTapped(id, isFavorite):
       return updateFavorite(id: id, isFavorite: isFavorite, state: &state)
+
+    case let .breedTapped(id):
+      guard let breed = state.breeds.first(where: { $0.id == id }) else {
+        return .none
+      }
+
+      state.path.append(.details(BreedDetailsFeature.State(breed: breed)))
+
+      return .none
     }
   }
 

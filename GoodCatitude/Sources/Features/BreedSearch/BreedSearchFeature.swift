@@ -56,6 +56,7 @@ struct BreedSearchFeature {
       case reload
       case breedAppeared(id: String)
       case favoriteTapped(id: String, isFavorite: Bool)
+      case breedTapped(id: String)
     }
 
     enum InternalAction: Equatable {
@@ -118,10 +119,7 @@ private extension BreedSearchFeature {
   func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
     switch action {
     case .onAppear:
-      guard state.breeds.isEmpty, !state.isLoading, state.searchQuery.isEmpty else {
-        return .none
-      }
-
+      guard state.breeds.isEmpty, !state.isLoading, state.searchQuery.isEmpty else { return .none }
       return fetchNextPage(state: &state)
 
     case .reload:
@@ -144,6 +142,11 @@ private extension BreedSearchFeature {
       }
 
       return .send(.delegate(.didToggleFavorite(id: id, isFavorite: isFavorite)))
+
+    case let .breedTapped(id):
+      guard let breed = state.breeds.first(where: { $0.id == id }) else { return .none }
+      state.path.append(.details(BreedDetailsFeature.State(breed: breed)))
+      return .none
     }
   }
 
