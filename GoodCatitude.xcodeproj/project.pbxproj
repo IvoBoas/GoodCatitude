@@ -8,10 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		D73E476D2D0AEFC700CF0181 /* GoodCatitudeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73E476C2D0AEFC700CF0181 /* GoodCatitudeApp.swift */; };
-		D73E476F2D0AEFC700CF0181 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73E476E2D0AEFC700CF0181 /* ContentView.swift */; };
+		D73E476F2D0AEFC700CF0181 /* AppView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73E476E2D0AEFC700CF0181 /* AppView.swift */; };
 		D73E47712D0AEFC800CF0181 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D73E47702D0AEFC800CF0181 /* Assets.xcassets */; };
 		D73E47742D0AEFC800CF0181 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D73E47732D0AEFC800CF0181 /* Preview Assets.xcassets */; };
-		D73E47762D0AEFC800CF0181 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73E47752D0AEFC800CF0181 /* Persistence.swift */; };
+		D73E47762D0AEFC800CF0181 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73E47752D0AEFC800CF0181 /* PersistenceController.swift */; };
 		D73E47792D0AEFC800CF0181 /* GoodCatitude.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = D73E47772D0AEFC800CF0181 /* GoodCatitude.xcdatamodeld */; };
 		D73E478D2D0AEFC800CF0181 /* GoodCatitudeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73E478C2D0AEFC800CF0181 /* GoodCatitudeUITests.swift */; };
 		D73E478F2D0AEFC800CF0181 /* GoodCatitudeUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73E478E2D0AEFC800CF0181 /* GoodCatitudeUITestsLaunchTests.swift */; };
@@ -61,7 +61,7 @@
 		D7B62DD82D0BAF4D00128C96 /* HttpError.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7B62DD72D0BAF4D00128C96 /* HttpError.swift */; };
 		D7CEB94C2D0B5FBD00D6D8E6 /* HttpClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7CEB94B2D0B5FBD00D6D8E6 /* HttpClient.swift */; };
 		D7CEB9502D0B5FCA00D6D8E6 /* HttpRequestResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7CEB94F2D0B5FCA00D6D8E6 /* HttpRequestResult.swift */; };
-		D7E7EB902D10444D00658D90 /* FavouriteBreedsFeatureTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E7EB8F2D10444D00658D90 /* FavouriteBreedsFeatureTest.swift */; };
+		D7E7EB902D10444D00658D90 /* FavouriteBreedsFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E7EB8F2D10444D00658D90 /* FavouriteBreedsFeatureTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -84,10 +84,10 @@
 /* Begin PBXFileReference section */
 		D73E47692D0AEFC700CF0181 /* GoodCatitude.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GoodCatitude.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D73E476C2D0AEFC700CF0181 /* GoodCatitudeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoodCatitudeApp.swift; sourceTree = "<group>"; };
-		D73E476E2D0AEFC700CF0181 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		D73E476E2D0AEFC700CF0181 /* AppView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppView.swift; sourceTree = "<group>"; };
 		D73E47702D0AEFC800CF0181 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D73E47732D0AEFC800CF0181 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		D73E47752D0AEFC800CF0181 /* Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>"; };
+		D73E47752D0AEFC800CF0181 /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
 		D73E47782D0AEFC800CF0181 /* GoodCatitude.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = GoodCatitude.xcdatamodel; sourceTree = "<group>"; };
 		D73E477E2D0AEFC800CF0181 /* GoodCatitudeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GoodCatitudeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D73E47882D0AEFC800CF0181 /* GoodCatitudeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GoodCatitudeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -137,7 +137,7 @@
 		D7B62DD72D0BAF4D00128C96 /* HttpError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HttpError.swift; sourceTree = "<group>"; };
 		D7CEB94B2D0B5FBD00D6D8E6 /* HttpClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HttpClient.swift; sourceTree = "<group>"; };
 		D7CEB94F2D0B5FCA00D6D8E6 /* HttpRequestResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HttpRequestResult.swift; sourceTree = "<group>"; };
-		D7E7EB8F2D10444D00658D90 /* FavouriteBreedsFeatureTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavouriteBreedsFeatureTest.swift; sourceTree = "<group>"; };
+		D7E7EB8F2D10444D00658D90 /* FavouriteBreedsFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavouriteBreedsFeatureTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -200,9 +200,8 @@
 		D73E47812D0AEFC800CF0181 /* GoodCatitudeTests */ = {
 			isa = PBXGroup;
 			children = (
-				D7862B5D2D102C8800B094D7 /* Tests+Helpers.swift */,
-				D7862B5F2D102C9400B094D7 /* Tests+Seeds.swift */,
-				D7B62DCE2D0B92B500128C96 /* Feature */,
+				563583F9B432442125BCF3BA /* Support */,
+				D7B62DCE2D0B92B500128C96 /* Features */,
 			);
 			path = GoodCatitudeTests;
 			sourceTree = "<group>";
@@ -246,18 +245,10 @@
 		D73E479E2D0AF43700CF0181 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
-				D73E476C2D0AEFC700CF0181 /* GoodCatitudeApp.swift */,
-				D73E47752D0AEFC800CF0181 /* Persistence.swift */,
-				D73E476E2D0AEFC700CF0181 /* ContentView.swift */,
-				D78102312D0EF35C00F5EBE5 /* AppFeature.swift */,
-				D781020F2D0DE07200F5EBE5 /* AppDependencies.swift */,
-				D7B62DC92D0B7B9300128C96 /* SwiftUI */,
-				D7CEB94A2D0B5FB100D6D8E6 /* HttpClient */,
-				D781023B2D0F42C300F5EBE5 /* FileManager */,
-				D7B62DD62D0BAD5D00128C96 /* Enum */,
-				D7B62DBE2D0B62D100128C96 /* Model */,
-				D78102052D0DDA5F00F5EBE5 /* Crud */,
+				3355BD398F8DFDC8D7EF24D1 /* App */,
 				D7752B1F2D0B1EB7001C6EC2 /* Features */,
+				622143D9EBDEC6B4762E1712 /* Core */,
+				EEAAC645472F3F6621C07CC2 /* UI */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -271,32 +262,6 @@
 				D7862B472D0FA5D600B094D7 /* FavouriteBreeds */,
 			);
 			path = Features;
-			sourceTree = "<group>";
-		};
-		D78102002D0DA1DE00F5EBE5 /* Helpers */ = {
-			isa = PBXGroup;
-			children = (
-				D78102012D0DA1ED00F5EBE5 /* BreedSearchFailureMessageHelper.swift */,
-			);
-			path = Helpers;
-			sourceTree = "<group>";
-		};
-		D78102052D0DDA5F00F5EBE5 /* Crud */ = {
-			isa = PBXGroup;
-			children = (
-				D78102062D0DDA6D00F5EBE5 /* Entities */,
-				D781020D2D0DDCF800F5EBE5 /* CatBreedCrud.swift */,
-				D78102132D0DE1D100F5EBE5 /* CrudError.swift */,
-			);
-			path = Crud;
-			sourceTree = "<group>";
-		};
-		D78102062D0DDA6D00F5EBE5 /* Entities */ = {
-			isa = PBXGroup;
-			children = (
-				D781020B2D0DDBD700F5EBE5 /* CatBreedMO.swift */,
-			);
-			path = Entities;
 			sourceTree = "<group>";
 		};
 		D78102212D0EC86D00F5EBE5 /* Domains */ = {
@@ -316,14 +281,6 @@
 				D781022F2D0EE91E00F5EBE5 /* BreedDetailsView.swift */,
 			);
 			path = BreedDetails;
-			sourceTree = "<group>";
-		};
-		D781023B2D0F42C300F5EBE5 /* FileManager */ = {
-			isa = PBXGroup;
-			children = (
-				D781023C2D0F42DB00F5EBE5 /* ImageStorageManager.swift */,
-			);
-			path = FileManager;
 			sourceTree = "<group>";
 		};
 		D7862B472D0FA5D600B094D7 /* FavouriteBreeds */ = {
@@ -356,24 +313,12 @@
 		D7B62DBB2D0B617E00128C96 /* BreedSearch */ = {
 			isa = PBXGroup;
 			children = (
-				D78102002D0DA1DE00F5EBE5 /* Helpers */,
 				D78102212D0EC86D00F5EBE5 /* Domains */,
 				D7B62DBC2D0B618F00128C96 /* BreedSearchFeature.swift */,
 				D7B62DC12D0B667C00128C96 /* BreedSearchEnvironment.swift */,
 				D7B62DC52D0B6C0A00128C96 /* BreedSearchView.swift */,
 			);
 			path = BreedSearch;
-			sourceTree = "<group>";
-		};
-		D7B62DBE2D0B62D100128C96 /* Model */ = {
-			isa = PBXGroup;
-			children = (
-				D7B62DCC2D0B803E00128C96 /* CatBreedResponse.swift */,
-				D7B62DBF2D0B62E500128C96 /* CatBreed.swift */,
-				D7B2EE5C2D0C5F0D002D45CE /* CatImageResponse.swift */,
-				D7B2EE5E2D0C62DB002D45CE /* CatImage.swift */,
-			);
-			path = Model;
 			sourceTree = "<group>";
 		};
 		D7B62DC82D0B790D00128C96 /* Config */ = {
@@ -384,26 +329,14 @@
 			path = Config;
 			sourceTree = "<group>";
 		};
-		D7B62DC92D0B7B9300128C96 /* SwiftUI */ = {
-			isa = PBXGroup;
-			children = (
-				D7B62DCA2D0B7BA900128C96 /* View+Modifiers.swift */,
-				D78102392D0F3BB900F5EBE5 /* ColorScheme+Extensions.swift */,
-				D78102352D0F26DE00F5EBE5 /* PositionObservingScrollView.swift */,
-				D78102372D0F36BF00F5EBE5 /* ExpandableTextView.swift */,
-				D7862B502D0FAC9B00B094D7 /* CatBreedEntryView.swift */,
-			);
-			path = SwiftUI;
-			sourceTree = "<group>";
-		};
-		D7B62DCE2D0B92B500128C96 /* Feature */ = {
+		D7B62DCE2D0B92B500128C96 /* Features */ = {
 			isa = PBXGroup;
 			children = (
 				D7862B612D102E1B00B094D7 /* FetchImage */,
 				D7B62DCF2D0B92DD00128C96 /* BreedSearch */,
 				D7E7EB8B2D10441C00658D90 /* FavouriteBreeds */,
 			);
-			path = Feature;
+			path = Features;
 			sourceTree = "<group>";
 		};
 		D7B62DCF2D0B92DD00128C96 /* BreedSearch */ = {
@@ -417,33 +350,124 @@
 			path = BreedSearch;
 			sourceTree = "<group>";
 		};
-		D7B62DD62D0BAD5D00128C96 /* Enum */ = {
-			isa = PBXGroup;
-			children = (
-				D7B62DD42D0BA34F00128C96 /* ImageSource.swift */,
-				D78102152D0DE72600F5EBE5 /* FailureType.swift */,
-				D78102112D0DE1AD00F5EBE5 /* EmptyResult.swift */,
-			);
-			path = Enum;
-			sourceTree = "<group>";
-		};
-		D7CEB94A2D0B5FB100D6D8E6 /* HttpClient */ = {
-			isa = PBXGroup;
-			children = (
-				D7CEB94B2D0B5FBD00D6D8E6 /* HttpClient.swift */,
-				D7CEB94F2D0B5FCA00D6D8E6 /* HttpRequestResult.swift */,
-				D7B62DD72D0BAF4D00128C96 /* HttpError.swift */,
-				D781021F2D0E020B00F5EBE5 /* ApiEndpoint.swift */,
-			);
-			path = HttpClient;
-			sourceTree = "<group>";
-		};
 		D7E7EB8B2D10441C00658D90 /* FavouriteBreeds */ = {
 			isa = PBXGroup;
 			children = (
-				D7E7EB8F2D10444D00658D90 /* FavouriteBreedsFeatureTest.swift */,
+				D7E7EB8F2D10444D00658D90 /* FavouriteBreedsFeatureTests.swift */,
 			);
 			path = FavouriteBreeds;
+			sourceTree = "<group>";
+		};
+		3355BD398F8DFDC8D7EF24D1 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D73E476C2D0AEFC700CF0181 /* GoodCatitudeApp.swift */,
+				D78102312D0EF35C00F5EBE5 /* AppFeature.swift */,
+				D73E476E2D0AEFC700CF0181 /* AppView.swift */,
+				D781020F2D0DE07200F5EBE5 /* AppDependencies.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		622143D9EBDEC6B4762E1712 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				C92FFEED9B2538C11714A238 /* Models */,
+				CA197E889D78B3DC4F14CF6C /* Errors */,
+				709280A91D071612CEC900F4 /* Networking */,
+				64D29676BC29D6366819288F /* Persistence */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		C92FFEED9B2538C11714A238 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				D7B62DBF2D0B62E500128C96 /* CatBreed.swift */,
+				D7B62DCC2D0B803E00128C96 /* CatBreedResponse.swift */,
+				D7B2EE5E2D0C62DB002D45CE /* CatImage.swift */,
+				D7B2EE5C2D0C5F0D002D45CE /* CatImageResponse.swift */,
+				D7B62DD42D0BA34F00128C96 /* ImageSource.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		CA197E889D78B3DC4F14CF6C /* Errors */ = {
+			isa = PBXGroup;
+			children = (
+				D78102152D0DE72600F5EBE5 /* FailureType.swift */,
+				D78102112D0DE1AD00F5EBE5 /* EmptyResult.swift */,
+				D78102012D0DA1ED00F5EBE5 /* BreedSearchFailureMessageHelper.swift */,
+			);
+			path = Errors;
+			sourceTree = "<group>";
+		};
+		709280A91D071612CEC900F4 /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				D781021F2D0E020B00F5EBE5 /* ApiEndpoint.swift */,
+				D7CEB94B2D0B5FBD00D6D8E6 /* HttpClient.swift */,
+				D7B62DD72D0BAF4D00128C96 /* HttpError.swift */,
+				D7CEB94F2D0B5FCA00D6D8E6 /* HttpRequestResult.swift */,
+			);
+			path = Networking;
+			sourceTree = "<group>";
+		};
+		64D29676BC29D6366819288F /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				28EF31012D000E5B3BF0D1AF /* Entities */,
+				D73E47752D0AEFC800CF0181 /* PersistenceController.swift */,
+				D781020D2D0DDCF800F5EBE5 /* CatBreedCrud.swift */,
+				D78102132D0DE1D100F5EBE5 /* CrudError.swift */,
+				D781023C2D0F42DB00F5EBE5 /* ImageStorageManager.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		28EF31012D000E5B3BF0D1AF /* Entities */ = {
+			isa = PBXGroup;
+			children = (
+				D781020B2D0DDBD700F5EBE5 /* CatBreedMO.swift */,
+			);
+			path = Entities;
+			sourceTree = "<group>";
+		};
+		EEAAC645472F3F6621C07CC2 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				466876381B65E38F3DBB8C80 /* Components */,
+				84EFCA7E0213F75B8E11FD6C /* Extensions */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		466876381B65E38F3DBB8C80 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				D7862B502D0FAC9B00B094D7 /* CatBreedEntryView.swift */,
+				D78102372D0F36BF00F5EBE5 /* ExpandableTextView.swift */,
+				D78102352D0F26DE00F5EBE5 /* PositionObservingScrollView.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		84EFCA7E0213F75B8E11FD6C /* Extensions */ = {
+			isa = PBXGroup;
+			children = (
+				D78102392D0F3BB900F5EBE5 /* ColorScheme+Extensions.swift */,
+				D7B62DCA2D0B7BA900128C96 /* View+Modifiers.swift */,
+			);
+			path = Extensions;
+			sourceTree = "<group>";
+		};
+		563583F9B432442125BCF3BA /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				D7862B5D2D102C8800B094D7 /* Tests+Helpers.swift */,
+				D7862B5F2D102C9400B094D7 /* Tests+Seeds.swift */,
+			);
+			path = Support;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -591,7 +615,7 @@
 				D78102362D0F26DE00F5EBE5 /* PositionObservingScrollView.swift in Sources */,
 				D7CEB94C2D0B5FBD00D6D8E6 /* HttpClient.swift in Sources */,
 				D78102202D0E020B00F5EBE5 /* ApiEndpoint.swift in Sources */,
-				D73E47762D0AEFC800CF0181 /* Persistence.swift in Sources */,
+				D73E47762D0AEFC800CF0181 /* PersistenceController.swift in Sources */,
 				D78102162D0DE72600F5EBE5 /* FailureType.swift in Sources */,
 				D7B62DBD2D0B618F00128C96 /* BreedSearchFeature.swift in Sources */,
 				D7862B4F2D0FA8EA00B094D7 /* FavouriteBreedsEnvironment.swift in Sources */,
@@ -604,7 +628,7 @@
 				D73E47792D0AEFC800CF0181 /* GoodCatitude.xcdatamodeld in Sources */,
 				D781023A2D0F3BB900F5EBE5 /* ColorScheme+Extensions.swift in Sources */,
 				D7B62DCB2D0B7BA900128C96 /* View+Modifiers.swift in Sources */,
-				D73E476F2D0AEFC700CF0181 /* ContentView.swift in Sources */,
+				D73E476F2D0AEFC700CF0181 /* AppView.swift in Sources */,
 				D781023D2D0F42DB00F5EBE5 /* ImageStorageManager.swift in Sources */,
 				D78102102D0DE07200F5EBE5 /* AppDependencies.swift in Sources */,
 				D7B62DC02D0B62E500128C96 /* CatBreed.swift in Sources */,
@@ -639,7 +663,7 @@
 				D7862B5A2D1028FA00B094D7 /* SearchBreedsDomainTests.swift in Sources */,
 				D7B62DD12D0B92EE00128C96 /* BreedSearchFeatureTests.swift in Sources */,
 				D7862B602D102C9400B094D7 /* Tests+Seeds.swift in Sources */,
-				D7E7EB902D10444D00658D90 /* FavouriteBreedsFeatureTest.swift in Sources */,
+				D7E7EB902D10444D00658D90 /* FavouriteBreedsFeatureTests.swift in Sources */,
 				D7862B5C2D102B4300B094D7 /* LocalStorageDomainTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

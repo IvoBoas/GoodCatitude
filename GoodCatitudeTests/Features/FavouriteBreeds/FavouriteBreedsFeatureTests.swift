@@ -1,5 +1,5 @@
 //
-//  FavouriteBreedsFeatureTest.swift
+//  FavouriteBreedsFeatureTests.swift
 //  GoodCatitudeTests
 //
 //  Created by Ivo Vilas Boas  on 16/12/2024.
@@ -9,7 +9,7 @@ import XCTest
 import ComposableArchitecture
 @testable import GoodCatitude
 
-final class FavouriteBreedsFeatureTest: XCTestCase {
+final class FavouriteBreedsFeatureTests: XCTestCase {
 
   func testOnAppear_WhenHasBreeds() async {
     let store = await makeSUT(favouriteBreeds: TestsSeeds.breedSeedsRemote)
@@ -93,7 +93,7 @@ final class FavouriteBreedsFeatureTest: XCTestCase {
 }
 
 
-extension FavouriteBreedsFeatureTest {
+extension FavouriteBreedsFeatureTests {
 
   private func makeSUT(
     favouriteBreeds: [CatBreed] = [],

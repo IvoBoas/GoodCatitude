@@ -14,7 +14,7 @@ struct GoodCatitudeApp: App {
 
   var body: some Scene {
     WindowGroup {
-      ContentView(
+      AppView(
         store: Store(initialState: AppFeature.State()) {
           AppFeature()
         }

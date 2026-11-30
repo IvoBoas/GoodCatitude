@@ -1,5 +1,5 @@
 //
-//  ContentView.swift
+//  AppView.swift
 //  GoodCatitude
 //
 //  Created by Ivo Vilas Boas  on 12/12/2024.
@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import SwiftUI
 
-struct ContentView: View {
+struct AppView: View {
   @Bindable var store: StoreOf<AppFeature>
 
   var body: some View {
@@ -43,7 +43,7 @@ struct ContentView: View {
 }
 
 #Preview {
-  ContentView(
+  AppView(
     store: Store(initialState: AppFeature.State()) {
       AppFeature()
     } withDependencies: {

@@ -1,5 +1,5 @@
 //
-//  Persistence.swift
+//  PersistenceController.swift
 //  GoodCatitude
 //
 //  Created by Ivo Vilas Boas  on 12/12/2024.
