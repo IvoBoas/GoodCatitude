@@ -21,7 +21,14 @@ extension CatBreedResponse {
       description: nil,
       lifespan: "",
       temperament: "",
-      referenceImageId: id
+      referenceImageId: id,
+      weight: nil,
+      energyLevel: nil,
+      affectionLevel: nil,
+      intelligence: nil,
+      childFriendly: nil,
+      grooming: nil,
+      wikipediaURL: nil
     )
   }
 }

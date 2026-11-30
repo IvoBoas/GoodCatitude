@@ -33,6 +33,38 @@ final class BreedDetailsFeatureTests: XCTestCase {
 
     await store.receive(.delegate(.didFail(FailureType(error: error))))
   }
+
+  func testOnAppear_LoadsGalleryWithoutReferenceImage() async {
+    let images = (1...8).map { CatImage(id: "\($0)", url: "https://cdn2.thecatapi.com/images/\($0).jpg") }
+    let store = makeSUT {
+      $0.breedAPIService.fetchBreedImages = { _, _ in images }
+    }
+
+    await store.send(.view(.onAppear))
+
+    await store.receive(.internal(.galleryLoaded(images))) {
+      $0.galleryImages = Array(images[1...5])
+    }
+  }
+
+  func testOnAppear_GalleryFailure_KeepsGalleryEmpty() async {
+    let store = makeSUT {
+      $0.breedAPIService.fetchBreedImages = { _, _ in throw HttpError.networkUnavailable }
+    }
+
+    await store.send(.view(.onAppear))
+  }
+
+  func testOnAppear_WithLoadedGallery_DoesNotRefetch() async {
+    var state = BreedDetailsFeature.State(breed: TestsSeeds.breedSeeds[0])
+    state.galleryImages = [CatImage(id: "2", url: "")]
+
+    let store = TestStore(initialState: state) {
+      BreedDetailsFeature()
+    }
+
+    await store.send(.view(.onAppear))
+  }
 }
 
 extension BreedDetailsFeatureTests {

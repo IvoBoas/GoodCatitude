@@ -10,168 +10,474 @@ import SwiftUI
 
 @ViewAction(for: BreedDetailsFeature.self)
 struct BreedDetailsView: View {
-	@Environment(\.colorScheme) var scheme
+	@ScaledMetric(relativeTo: .largeTitle) private var nameFontSize: CGFloat = 30
+	@ScaledMetric(relativeTo: .subheadline) private var chipFontSize: CGFloat = 14
+	@ScaledMetric(relativeTo: .title2) private var heartIconSize: CGFloat = 26
 
 	@Bindable var store: StoreOf<BreedDetailsFeature>
 
-	@State var subscriptionExpanded: Bool = false
+	private let photoColumns: [GridItem] = Array(
+		repeating: GridItem(.flexible(), spacing: .photoGridSpacing),
+		count: .gridColumnCount
+	)
 
 	var body: some View {
-		ScrollView {
-			heroImage
-				.clipShape(.rect(cornerRadius: .radiusL))
-				.visualEffect { content, proxy in
-					content.offset(y: -max(proxy.frame(in: .scrollView).minY, 0))
-				}
+		ScrollView(.vertical) {
+			VStack(spacing: 0) {
+				heroImage
 
-			VStack(spacing: .spacingM) {
-				HStack(spacing: 0) {
-					VStack(alignment: .leading, spacing: .spacingXS) {
-						Text(store.breed.name)
-							.font(.title3)
-							.foregroundStyle(.black)
-
-						if let origin = countryOriginValue(for: store.breed) {
-							Text("Origin: \(origin)")
-								.font(.footnote)
-								.foregroundStyle(.black)
-						}
-
-						Text("Lifespan: \(store.breed.lifespan) years")
-							.font(.footnote)
-							.foregroundStyle(.black)
-					}
-
-					Spacer()
-
-					Button { send(.favoriteTapped) } label: {
-						Image(systemName: store.breed.isFavorite ? .favoriteIcon : .notFavoriteIcon)
-							.resizable()
-							.scaledToFit()
-							.frame(width: .favoriteIconSize, height: .favoriteIconSize)
-							.foregroundStyle(.red)
-					}
-				}
-				.frame(maxWidth: .infinity)
-				.padding(vertical: .spacingS)
-				.padding(horizontal: .spacingM)
-				.background(.white)
-				.clipShape(RoundedRectangle(cornerRadius: .radiusM))
-				.overlay {
-					RoundedRectangle(cornerRadius: .radiusM)
-						.stroke(.gray, lineWidth: .cardBorderWidth)
-				}
-				.shadow(color: scheme.foregroundColor.opacity(.cardShadowOpacity), radius: .cardShadowRadius)
-				.padding(horizontal: .spacingL)
-
-				ScrollView(.horizontal) {
-					HStack(spacing: .spacingM) {
-						ForEach(store.breed.temperament.split(separator: String.temperamentSeparator), id: \.self) { temperament in
-							Text(temperament)
-								.padding(vertical: .spacingS, horizontal: .spacingM)
-								.background(Color.brown)
-								.clipShape(RoundedRectangle(cornerRadius: .radiusM))
-						}
-					}
-					.padding(horizontal: .spacingL)
-				}
-
-				if let description = store.breed.description {
-					VStack(alignment: .leading, spacing: .spacingS) {
-						Text("About")
-							.font(.headline)
-
-						ExpandableTextView(
-							text: description,
-							lineLimit: .descriptionLineLimit,
-							font: .callout,
-							foregroundColor: scheme.foregroundColor,
-							backgroundColor: scheme.backgroundColor,
-							isExpanded: $subscriptionExpanded
-						)
-					}
-					.padding(horizontal: .spacingL)
-				}
+				contentSheet
 			}
-			.padding(bottom: .spacingXXL)
-			.offset(y: .contentOverlapOffset)
 		}
 		.scrollIndicators(.hidden)
-		.toolbar(.hidden, for: .tabBar)
+		.background(Color.sheetBackground)
+		.ignoresSafeArea(edges: .top)
 		.toolbarBackground(.hidden, for: .navigationBar)
-		.ignoresSafeArea()
+		.toolbar(.hidden, for: .tabBar)
+		.onAppear { send(.onAppear) }
 	}
 
 	private var heroImage: some View {
-		BreedImageView(imageId: store.breed.referenceImageId, pointSize: .heroImageSize) {
-			progressView
-		}
-		.clipped()
-		.clipShape(RoundedRectangle(cornerRadius: .radiusS))
+		Color.imagePlaceholder
+			.frame(height: .heroHeight)
+			.overlay {
+				BreedImageView(imageId: store.breed.referenceImageId, pointSize: .heroImageSize) {
+					Color.imagePlaceholder
+				}
+			}
+			.clipped()
+			.visualEffect { content, proxy in
+				let minY = proxy.frame(in: .scrollView).minY
+				let overscroll = max(minY, 0)
+				let parallaxOffset = -min(minY, 0) * .heroParallaxFactor
+
+				return content
+					.scaleEffect((.heroHeight + overscroll) / .heroHeight, anchor: .bottom)
+					.offset(y: parallaxOffset)
+			}
 	}
 
-	private var progressView: some View {
-		ProgressView()
-			.frame(maxWidth: .infinity, maxHeight: .infinity)
-			.aspectRatio(1, contentMode: .fit)
+	private var contentSheet: some View {
+		VStack(alignment: .leading, spacing: .spacingM) {
+			header
+
+			statCards
+
+			temperamentChips
+
+			traitsCard
+
+			if let description = store.breed.description {
+				BreedAboutCard(text: description)
+			}
+
+			photosSection
+
+			wikipediaButton
+		}
+		.padding(top: .spacingL, leading: .spacingM, bottom: .sheetBottomPadding, trailing: .spacingM)
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.background(
+			Color.sheetBackground,
+			in: .rect(topLeadingRadius: .radiusXL, topTrailingRadius: .radiusXL)
+		)
+		.padding(.top, .sheetOverlap)
 	}
 }
 
+// MARK: Header
 private extension BreedDetailsView {
-  func countryOriginValue(for breed: CatBreed) -> String? {
-    guard let origin = breed.origin else { return nil }
-    var value = origin
+	var header: some View {
+		HStack(alignment: .top, spacing: .headerSpacing) {
+			VStack(alignment: .leading, spacing: .spacingXXS) {
+				Text(store.breed.name)
+					.font(.system(size: nameFontSize, weight: .bold))
+					.foregroundStyle(.primary)
 
-    if let flag = breed.flagEmoji {
-      value += " \(flag)"
-    }
+				if let originText = store.breed.originText {
+					Text(originText)
+						.font(.subheadline)
+						.foregroundStyle(.secondary)
+				}
+			}
+			.frame(maxWidth: .infinity, alignment: .leading)
 
-    return value
-  }
+			favoriteButton
+		}
+	}
+
+	var favoriteButton: some View {
+		Button { send(.favoriteTapped) } label: {
+			Image(systemName: store.breed.isFavorite ? "heart.fill" : "heart")
+				.font(.system(size: heartIconSize))
+				.foregroundStyle(store.breed.isFavorite ? Color.red : Color.primary)
+				.contentTransition(.symbolEffect(.replace))
+				.symbolEffect(.bounce, value: store.breed.isFavorite)
+				.frame(width: .favoriteButtonSize, height: .favoriteButtonSize)
+				.background(Color.cardBackground, in: .circle)
+				.shadow(color: .favoriteButtonShadow, radius: .favoriteButtonShadowRadius, y: .favoriteButtonShadowY)
+		}
+		.buttonStyle(.plain)
+		.sensoryFeedback(.impact(weight: .light), trigger: store.breed.isFavorite)
+		.accessibilityLabel(store.breed.isFavorite ? "Remove from favorites" : "Add to favorites")
+	}
+}
+
+// MARK: Stats
+private extension BreedDetailsView {
+	@ViewBuilder
+	var statCards: some View {
+		let stats = store.breed.stats
+
+		if !stats.isEmpty {
+			HStack(alignment: .top, spacing: .spacingS) {
+				ForEach(stats, id: \.label) { stat in
+					VStack(alignment: .leading, spacing: .statSpacing) {
+						Text(stat.label)
+							.font(.caption)
+							.foregroundStyle(.secondary)
+
+						Text(stat.value)
+							.font(.headline)
+							.foregroundStyle(.primary)
+							.lineLimit(.statValueLineLimit)
+					}
+					.padding(vertical: .statVerticalPadding, horizontal: .statHorizontalPadding)
+					.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+					.background(Color.cardBackground, in: .rect(cornerRadius: .radiusStat))
+				}
+			}
+			.fixedSize(horizontal: false, vertical: true)
+		}
+	}
+}
+
+// MARK: Temperament
+private extension BreedDetailsView {
+	@ViewBuilder
+	var temperamentChips: some View {
+		let temperaments = store.breed.temperaments
+
+		if !temperaments.isEmpty {
+			FlowLayout(spacing: .chipSpacing) {
+				ForEach(temperaments, id: \.self) { temperament in
+					Text(temperament)
+						.font(.system(size: chipFontSize))
+						.foregroundStyle(.primary)
+						.padding(vertical: .chipVerticalPadding, horizontal: .chipHorizontalPadding)
+						.background(Color.cardBackground, in: .capsule)
+				}
+			}
+		}
+	}
+}
+
+// MARK: Traits
+private extension BreedDetailsView {
+	@ViewBuilder
+	var traitsCard: some View {
+		let traits = store.breed.traits
+
+		if !traits.isEmpty {
+			VStack(alignment: .leading, spacing: .traitRowSpacing) {
+				Text("Traits")
+					.font(.headline)
+
+				ForEach(traits, id: \.label) { trait in
+					traitRow(trait)
+				}
+			}
+			.padding(.spacingM)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.background(Color.cardBackground, in: .rect(cornerRadius: .radiusCard))
+		}
+	}
+
+	func traitRow(_ trait: CatBreed.Trait) -> some View {
+		VStack(spacing: .traitBarSpacing) {
+			HStack {
+				Text(trait.label)
+					.foregroundStyle(.primary)
+
+				Spacer()
+
+				Text("\(trait.value)/\(Int.maxTraitValue)")
+					.foregroundStyle(.secondary)
+			}
+			.font(.subheadline)
+
+			Capsule()
+				.fill(Color.traitTrack)
+				.frame(height: .traitBarHeight)
+				.overlay(alignment: .leading) {
+					GeometryReader { proxy in
+						Capsule()
+							.fill(.tint)
+							.frame(width: proxy.size.width * trait.fraction)
+					}
+				}
+		}
+		.accessibilityElement(children: .combine)
+	}
+}
+
+// MARK: Photos
+private extension BreedDetailsView {
+	@ViewBuilder
+	var photosSection: some View {
+		let imageIds = photoImageIds
+
+		if !imageIds.isEmpty {
+			VStack(alignment: .leading, spacing: .photosTitleSpacing) {
+				Text("Photos")
+					.font(.headline)
+					.padding(.horizontal, .spacingXS)
+
+				LazyVGrid(columns: photoColumns, spacing: .photoGridSpacing) {
+					ForEach(imageIds, id: \.self) { imageId in
+						Color.imagePlaceholder
+							.aspectRatio(1, contentMode: .fit)
+							.overlay {
+								BreedImageView(imageId: imageId, pointSize: .photoImageSize) {
+									Color.imagePlaceholder
+								}
+							}
+							.clipped()
+					}
+				}
+				.clipShape(.rect(cornerRadius: .radiusCard))
+			}
+		}
+	}
+
+	var photoImageIds: [String] {
+		let imageIds = [store.breed.referenceImageId].compactMap { $0 } + store.galleryImages.map(\.id)
+		let visibleCount = imageIds.count / .gridColumnCount * .gridColumnCount
+
+		return Array(imageIds.prefix(min(visibleCount, .maxPhotoCount)))
+	}
+}
+
+// MARK: Wikipedia
+private extension BreedDetailsView {
+	@ViewBuilder
+	var wikipediaButton: some View {
+		if let url = store.breed.wikipediaURL.flatMap(URL.init(string:)) {
+			Link(destination: url) {
+				HStack(spacing: .wikipediaIconSpacing) {
+					Text("Read on Wikipedia")
+						.font(.headline)
+
+					Image(systemName: "arrow.up.right")
+						.font(.subheadline.weight(.semibold))
+				}
+				.foregroundStyle(.tint)
+				.frame(maxWidth: .infinity, minHeight: .wikipediaButtonHeight)
+				.background(Color.cardBackground, in: .capsule)
+			}
+		}
+	}
+}
+
+// MARK: About card
+private struct BreedAboutCard: View {
+	let text: String
+
+	@State private var isExpanded = false
+	@State private var collapsedHeight: CGFloat = 0
+	@State private var fullHeight: CGFloat = 0
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: .spacingS) {
+			Text("About")
+				.font(.headline)
+
+			Text(text)
+				.font(.subheadline)
+				.foregroundStyle(.primary)
+				.lineLimit(isExpanded ? nil : .aboutLineLimit)
+				.frame(maxWidth: .infinity, alignment: .leading)
+				.background { measurement }
+
+			if isTruncated {
+				Button(isExpanded ? "Less" : "More") {
+					withAnimation(.snappy) { isExpanded.toggle() }
+				}
+				.font(.subheadline)
+				.foregroundStyle(.tint)
+				.buttonStyle(.plain)
+			}
+		}
+		.padding(.spacingM)
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.background(Color.cardBackground, in: .rect(cornerRadius: .radiusCard))
+	}
+
+	private var isTruncated: Bool {
+		fullHeight > collapsedHeight
+	}
+
+	private var measurement: some View {
+		ZStack(alignment: .topLeading) {
+			Text(text)
+				.lineLimit(.aboutLineLimit)
+				.onGeometryChange(for: CGFloat.self, of: \.size.height) { collapsedHeight = $0 }
+
+			Text(text)
+				.fixedSize(horizontal: false, vertical: true)
+				.onGeometryChange(for: CGFloat.self, of: \.size.height) { fullHeight = $0 }
+		}
+		.font(.subheadline)
+		.hidden()
+	}
+}
+
+// MARK: - Display helpers
+private extension CatBreed {
+	struct Stat {
+		let label: String
+		let value: String
+	}
+
+	struct Trait {
+		let label: String
+		let value: Int
+
+		var fraction: CGFloat {
+			CGFloat(min(max(value, 0), .maxTraitValue)) / CGFloat(Int.maxTraitValue)
+		}
+	}
+
+	var originText: String? {
+		guard let origin else { return nil }
+		guard let flagEmoji else { return origin }
+
+		return "\(flagEmoji) \(origin)"
+	}
+
+	var stats: [Stat] {
+		[
+			Self.formattedRange(lifespan).map { Stat(label: "Lifespan", value: "\($0) yrs") },
+			Self.formattedRange(weightMetric).map { Stat(label: "Weight", value: "\($0) kg") },
+			shortOriginText.map { Stat(label: "Origin", value: $0) }
+		]
+		.compactMap { $0 }
+	}
+
+	var temperaments: [String] {
+		temperament
+			.components(separatedBy: ",")
+			.map { $0.trimmingCharacters(in: .whitespaces) }
+			.filter { !$0.isEmpty }
+	}
+
+	var traits: [Trait] {
+		[
+			("Energy", energyLevel),
+			("Affection", affectionLevel),
+			("Intelligence", intelligence),
+			("Child friendly", childFriendly),
+			("Grooming", grooming)
+		]
+		.compactMap { label, value in value.map { Trait(label: label, value: $0) } }
+	}
+
+	private var shortOriginText: String? {
+		guard let origin else { return nil }
+
+		let shortOrigin = Self.shortCountryNames[origin] ?? origin
+		guard let flagEmoji else { return shortOrigin }
+
+		return "\(flagEmoji) \(shortOrigin)"
+	}
+
+	private static let shortCountryNames = [
+		"United Kingdom": "UK",
+		"United Arab Emirates": "UAE"
+	]
+
+	private static func formattedRange(_ value: String?) -> String? {
+		guard let value else { return nil }
+
+		let formatted = value
+			.replacingOccurrences(of: " ", with: "")
+			.replacingOccurrences(of: "-", with: "–")
+
+		return formatted.isEmpty ? nil : formatted
+	}
 }
 
 // MARK: - Constants
 private extension CGFloat {
-  static let cardBorderWidth: Self = 1
-  static let cardShadowRadius: Self = 10
-  static let contentOverlapOffset: Self = -40
-  static let favoriteIconSize: Self = 24
-  static let heroImageSize: Self = 440
-}
-
-private extension Double {
-  static let cardShadowOpacity: Self = 0.3
+	static let heroHeight: Self = 460
+	static let heroImageSize: Self = 600
+	static let heroParallaxFactor: Self = 0.5
+	static let sheetOverlap: Self = -40
+	static let sheetBottomPadding: Self = 56
+	static let headerSpacing: Self = 12
+	static let favoriteButtonSize: Self = 48
+	static let favoriteButtonShadowRadius: Self = 1.5
+	static let favoriteButtonShadowY: Self = 1
+	static let statSpacing: Self = 3
+	static let statVerticalPadding: Self = 12
+	static let statHorizontalPadding: Self = 14
+	static let chipSpacing: Self = 6
+	static let chipVerticalPadding: Self = 7
+	static let chipHorizontalPadding: Self = 13
+	static let traitRowSpacing: Self = 14
+	static let traitBarSpacing: Self = 6
+	static let traitBarHeight: Self = 6
+	static let photosTitleSpacing: Self = 10
+	static let photoGridSpacing: Self = 3
+	static let photoImageSize: Self = 200
+	static let wikipediaIconSpacing: Self = 6
+	static let wikipediaButtonHeight: Self = 50
 }
 
 private extension Int {
-  static let descriptionLineLimit: Self = 5
+	static let gridColumnCount: Self = 3
+	static let maxPhotoCount: Self = 6
+	static let maxTraitValue: Self = 5
+	static let aboutLineLimit: Self = 4
+	static let statValueLineLimit: Self = 2
 }
 
-private extension String {
-  static let favoriteIcon: Self = "heart.fill"
-  static let notFavoriteIcon: Self = "heart"
-  static let temperamentSeparator: Self = ", "
+private extension Color {
+	static let sheetBackground = Color(.systemGroupedBackground)
+	static let cardBackground = Color(.secondarySystemGroupedBackground)
+	static let imagePlaceholder = Color(.systemGray5)
+	static let traitTrack = Color(.systemFill)
+	static let favoriteButtonShadow: Self = .black.opacity(0.06)
 }
 
 // MARK: - Previews
 #if DEBUG
 #Preview {
-  let mockBreed = CatBreed(
-    id: "1",
-    name: "Siamese",
-    countryCode: "TH",
-    origin: "Thailand",
-    description: "Elegant and graceful, the Siamese cat is one of the oldest and most recognizable Asian breeds.",
-    lifespan: "10 - 15",
-    temperament: "Affectionate, Social, Intelligent, Playful, Active",
-    isFavorite: true,
-    referenceImageId: "1"
-  )
+	let mockBreed = CatBreed(
+		id: "1",
+		name: "Siamese",
+		countryCode: "TH",
+		origin: "Thailand",
+		description: "Elegant and graceful, the Siamese cat is one of the oldest and most recognizable Asian breeds. Known for their striking blue almond-shaped eyes and color-pointed coat, they are vocal, social and deeply attached to their people. They love to follow their owners around the house and join in on whatever is going on.",
+		lifespan: "12 - 15",
+		temperament: "Active, Agile, Clever, Sociable, Loving, Energetic",
+		isFavorite: true,
+		referenceImageId: "1",
+		weightMetric: "3 - 5",
+		energyLevel: 5,
+		affectionLevel: 5,
+		intelligence: 5,
+		childFriendly: 4,
+		grooming: 1,
+		wikipediaURL: "https://en.wikipedia.org/wiki/Siamese_cat"
+	)
 
-  return BreedDetailsView(
-    store: Store(initialState: BreedDetailsFeature.State(breed: mockBreed)) {
-      BreedDetailsFeature()
-    }
-  )
+	NavigationStack {
+		BreedDetailsView(
+			store: Store(initialState: BreedDetailsFeature.State(breed: mockBreed)) {
+				BreedDetailsFeature()
+			}
+		)
+	}
 }
 #endif

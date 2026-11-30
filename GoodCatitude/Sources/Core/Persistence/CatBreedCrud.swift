@@ -57,79 +57,15 @@ final class CatBreedCrud {
 		return (try? moc.fetch(fetchRequest) as? [CatBreedMO]) ?? []
 	}
 
-	func createCatBreed(
-		id: String,
-		name: String,
-		countryCode: String?,
-		origin: String?,
-		breedDescription: String?,
-		lifespan: String,
-		temperament: String,
-		imageId: String?,
-		moc: NSManagedObjectContext
-	) -> CatBreedMO? {
-		return CatBreedMO(
-			id: id,
-			name: name,
-			countryCode: countryCode,
-			origin: origin,
-			breedDescription: breedDescription,
-			lifespan: lifespan,
-			temperament: temperament,
-			imageId: imageId,
-			isFavorite: false,
-			moc: moc
-		)
-	}
-
-	func updateCatBreed(
-		_ entity: CatBreedMO,
-		name: String,
-		origin: String?,
-		breedDescription: String?,
-		lifespan: String,
-		temperament: String
-	) {
-		entity.name = name
-		entity.origin = origin
-		entity.breedDescription = breedDescription
-		entity.lifespan = lifespan
-		entity.temperament = temperament
-	}
-
 	func createOrUpdateCatBreed(
-		id: String,
-		name: String,
-		countryCode: String?,
-		origin: String?,
-		breedDescription: String?,
-		lifespan: String,
-		temperament: String,
-		imageId: String?,
+		_ breed: CatBreed,
 		moc: NSManagedObjectContext
 	) -> CatBreedMO? {
-		guard let entity = getCatBreed(id, moc: moc) else {
-			return createCatBreed(
-				id: id,
-				name: name,
-				countryCode: countryCode,
-				origin: origin,
-				breedDescription: breedDescription,
-				lifespan: lifespan,
-				temperament: temperament,
-				imageId: imageId,
-				moc: moc
-			)
+		guard let entity = getCatBreed(breed.id, moc: moc) else {
+			return CatBreedMO(breed: breed, isFavorite: false, moc: moc)
 		}
 
-		updateCatBreed(
-			entity,
-			name: name,
-			origin: origin,
-			breedDescription: breedDescription,
-			lifespan: lifespan,
-			temperament: temperament
-		)
+		entity.update(from: breed)
 
 		return entity
 	}

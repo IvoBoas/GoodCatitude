@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="25436" systemVersion="26A434" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="">
+    <entity name="CatBreed" representedClassName=".CatBreedMO" syncable="YES">
+        <attribute name="affectionLevel" optional="YES" attributeType="Integer 16" usesScalarValueType="NO"/>
+        <attribute name="breedDescription" optional="YES" attributeType="String"/>
+        <attribute name="childFriendly" optional="YES" attributeType="Integer 16" usesScalarValueType="NO"/>
+        <attribute name="countryCode" optional="YES" attributeType="String"/>
+        <attribute name="energyLevel" optional="YES" attributeType="Integer 16" usesScalarValueType="NO"/>
+        <attribute name="grooming" optional="YES" attributeType="Integer 16" usesScalarValueType="NO"/>
+        <attribute name="id" attributeType="String"/>
+        <attribute name="imageId" optional="YES" attributeType="String"/>
+        <attribute name="intelligence" optional="YES" attributeType="Integer 16" usesScalarValueType="NO"/>
+        <attribute name="isFavorite" attributeType="Boolean" usesScalarValueType="YES"/>
+        <attribute name="lifespan" attributeType="String"/>
+        <attribute name="name" attributeType="String"/>
+        <attribute name="origin" optional="YES" attributeType="String"/>
+        <attribute name="temperament" attributeType="String"/>
+        <attribute name="weightMetric" optional="YES" attributeType="String"/>
+        <attribute name="wikipediaURL" optional="YES" attributeType="String"/>
+    </entity>
+</model>

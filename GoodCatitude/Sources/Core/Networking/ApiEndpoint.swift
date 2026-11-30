@@ -14,6 +14,7 @@ enum ApiEndpoint {
   case breeds(page: Int, limit: Int)
   case searchBreeds(query: String)
   case image(id: String)
+  case breedImages(breedId: String, limit: Int)
 
   var url: String {
     switch self {
@@ -25,6 +26,9 @@ enum ApiEndpoint {
 
     case .image(let id):
       return "\(ApiEndpoint.baseURL)/images/\(id)"
+
+    case .breedImages:
+      return "\(ApiEndpoint.baseURL)/images/search"
     }
   }
 
@@ -40,6 +44,12 @@ enum ApiEndpoint {
       return [
         "q": query,
         "attach_image": 1
+      ]
+
+    case let .breedImages(breedId, limit):
+      return [
+        "breed_ids": breedId,
+        "limit": limit
       ]
 
     case .image:

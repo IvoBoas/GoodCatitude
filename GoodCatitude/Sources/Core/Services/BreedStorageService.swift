@@ -46,17 +46,7 @@ extension BreedStorageService: DependencyKey {
     saveBreeds: { breeds in
       try await Self.write { crud, context in
         for breed in breeds {
-          _ = crud.createOrUpdateCatBreed(
-            id: breed.id,
-            name: breed.name,
-            countryCode: breed.countryCode,
-            origin: breed.origin,
-            breedDescription: breed.description,
-            lifespan: breed.lifespan,
-            temperament: breed.temperament,
-            imageId: breed.referenceImageId,
-            moc: context
-          )
+          _ = crud.createOrUpdateCatBreed(breed, moc: context)
         }
       }
     },
@@ -118,7 +108,14 @@ private extension CatBreed {
       lifespan: entity.lifespan,
       temperament: entity.temperament,
       isFavorite: entity.isFavorite,
-      referenceImageId: entity.imageId
+      referenceImageId: entity.imageId,
+      weightMetric: entity.weightMetric,
+      energyLevel: entity.energyLevel?.intValue,
+      affectionLevel: entity.affectionLevel?.intValue,
+      intelligence: entity.intelligence?.intValue,
+      childFriendly: entity.childFriendly?.intValue,
+      grooming: entity.grooming?.intValue,
+      wikipediaURL: entity.wikipediaURL
     )
   }
 }

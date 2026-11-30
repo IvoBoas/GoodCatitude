@@ -46,6 +46,7 @@ struct BreedListItemView: View {
 			}
 			.multilineTextAlignment(.center)
 			.lineLimit(1)
+			.minimumScaleFactor(.textMinimumScaleFactor)
 		}
 		.contentShape(.rect)
 		.onTapGesture { onAction(.card) }
@@ -120,6 +121,7 @@ private extension CGFloat {
 	static let favoriteIconSize: Self = 12
 	static let favoriteBadgeShadowRadius: Self = 2
 	static let favoriteBadgeShadowY: Self = 2
+	static let textMinimumScaleFactor: Self = 0.6
 }
 
 private extension Double {

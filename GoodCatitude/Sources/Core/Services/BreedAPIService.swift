@@ -12,6 +12,7 @@ import Foundation
 struct BreedAPIService: Sendable {
   var fetchBreeds: @Sendable (_ page: Int, _ limit: Int) async throws -> [CatBreed]
   var searchBreeds: @Sendable (_ query: String) async throws -> [CatBreed]
+  var fetchBreedImages: @Sendable (_ breedId: String, _ limit: Int) async throws -> [CatImage]
 }
 
 extension DependencyValues {
@@ -37,6 +38,15 @@ extension BreedAPIService: DependencyKey {
       ).get()
 
       return await Self.markFavorites(responses)
+    },
+    fetchBreedImages: { breedId, limit in
+      let responses: [CatImageResponse] = try await HttpClient.getRequest(
+        endpoint: .breedImages(breedId: breedId, limit: limit)
+      ).get()
+
+      return responses
+        .filter { $0.breeds?.contains { $0.id == breedId } ?? false }
+        .map(CatImage.init(from:))
     }
   )
 
@@ -56,7 +66,10 @@ extension BreedAPIService: DependencyKey {
 extension BreedAPIService {
   static let previewValue = Self(
     fetchBreeds: { page, limit in .mocks(page: page, limit: limit) },
-    searchBreeds: { query in .mocks(matching: query) }
+    searchBreeds: { query in .mocks(matching: query) },
+    fetchBreedImages: { _, limit in
+      (0..<limit).map { CatImage(id: "\($0)", url: "") }
+    }
   )
 }
 #endif
