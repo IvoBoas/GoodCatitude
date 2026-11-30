@@ -87,8 +87,6 @@ private extension String {
   BreedSearchView(
     store: Store(initialState: BreedSearchFeature.State()) {
       BreedSearchFeature()
-    } withDependencies: {
-      $0.breedSearchEnvironment = BreedSearchEnvironment.preview
     }
   )
 }

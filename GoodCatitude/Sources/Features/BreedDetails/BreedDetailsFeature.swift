@@ -10,7 +10,7 @@ import Foundation
 
 @Reducer
 struct BreedDetailsFeature {
-  @Dependency(\.favouriteBreedsEnvironment) var environment
+  @Dependency(\.breedStorageService) var breedStorageService
 
   @ObservableState
   struct State: Equatable {
@@ -22,25 +22,23 @@ struct BreedDetailsFeature {
       case favouriteTapped
     }
 
-    enum InternalAction: Equatable {
-      case storageResult(EmptyResult<CrudError>)
-    }
-
     enum DelegateAction: Equatable {
       case didUpdateFavourite
       case didFail(FailureType)
     }
 
     case view(ViewAction)
-    case `internal`(InternalAction)
     case delegate(DelegateAction)
   }
+
+	enum CancelID {
+		case updateFavourite
+	}
 
   var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
       case let .view(action): viewBody(action, state: &state)
-      case let .internal(action): internalBody(action, state: &state)
       case .delegate: .none
       }
     }
@@ -57,28 +55,18 @@ private extension BreedDetailsFeature {
       return updateFavourite(id: state.breed.id, isFavourite: state.breed.isFavourite)
     }
   }
-
-  func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case .storageResult(.success):
-      return .send(.delegate(.didUpdateFavourite))
-
-    case let .storageResult(.error(error)):
-      print("[BreedDetailsFeature] Failed to update favourite: \(error)")
-
-      return .send(.delegate(.didFail(BreedSearchFailureMessageHelper.makeFailure(for: .storeBreedsFailed(error)))))
-    }
-  }
 }
 
 // MARK: Effects
 private extension BreedDetailsFeature {
   func updateFavourite(id: String, isFavourite: Bool) -> EffectOf<Self> {
     .run { send in
-      let result = await environment.updateBreedIsFavorite(id, isFavourite)
+      try await breedStorageService.setFavourite(id: id, isFavourite: isFavourite)
 
-      await send(.internal(.storageResult(result)))
+      await send(.delegate(.didUpdateFavourite))
+    } catch: { error, send in
+      await send(.delegate(.didFail(FailureType(error: error))))
     }
-    .cancellable(id: "breedDetails.updateEntity", cancelInFlight: true)
+    .cancellable(id: CancelID.updateFavourite, cancelInFlight: true)
   }
 }

@@ -15,6 +15,16 @@ enum HttpRequestResult<T> {
 
 extension HttpRequestResult {
 
+  func get() throws -> T {
+    switch self {
+    case .success(let value):
+      return value
+
+    case .error(let error):
+      throw error
+    }
+  }
+
   func mapResult<NewT>(
     _ mapFunction: (T) -> NewT
   ) -> Result<NewT, HttpError> {

@@ -10,14 +10,13 @@ import Foundation
 
 @Reducer
 struct FavouriteBreedsFeature {
-  @Dependency(\.favouriteBreedsEnvironment) var environment
+  @Dependency(\.breedStorageService) var breedStorageService
+  @Dependency(\.imageService) var imageService
 
   @ObservableState
   struct State: Equatable {
     var breeds: [CatBreed] = []
     var isLoading = false
-
-    var fetchImageState = FetchImageFeature.State()
   }
 
   enum Action: ViewAction, Equatable {
@@ -29,6 +28,7 @@ struct FavouriteBreedsFeature {
 
     enum InternalAction: Equatable {
       case favouritesLoaded([CatBreed])
+      case imageLoaded(breedId: String, ImageSource)
     }
 
     enum DelegateAction: Equatable {
@@ -38,21 +38,19 @@ struct FavouriteBreedsFeature {
     case view(ViewAction)
     case `internal`(InternalAction)
     case delegate(DelegateAction)
-
-    case fetchImage(FetchImageFeature.Action)
   }
 
-  var body: some ReducerOf<Self> {
-    Scope(state: \.fetchImageState, action: \.fetchImage) {
-      FetchImageFeature()
-    }
+	enum CancelID {
+		case reload
+		case updateFavourite
+	}
 
+  var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
       case let .view(action): viewBody(action, state: &state)
       case let .internal(action): internalBody(action, state: &state)
-      case let .fetchImage(.delegate(action)): fetchImageBody(action, state: &state)
-      case .delegate, .fetchImage: .none
+      case .delegate: .none
       }
     }
   }
@@ -87,19 +85,12 @@ private extension FavouriteBreedsFeature {
         .send(.delegate(.didUpdateFavourites(state.breeds))),
         fetchImages(for: state.breeds)
       )
-    }
-  }
 
-  func fetchImageBody(_ action: FetchImageFeature.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case let .didUpdateImage(breedId, source):
+    case let .imageLoaded(breedId, source):
       if let index = state.breeds.firstIndex(where: { $0.id == breedId }) {
         state.breeds[index].image = source
       }
 
-      return .none
-
-    case .didFail:
       return .none
     }
   }
@@ -111,11 +102,9 @@ private extension FavouriteBreedsFeature {
     state.isLoading = true
 
     return .run { send in
-      let favourites = await environment.fetchFavouriteBreeds()
-
-      await send(.internal(.favouritesLoaded(favourites)))
+      await send(.internal(.favouritesLoaded(await breedStorageService.fetchFavourites())))
     }
-    .cancellable(id: "feature.favourites.reload", cancelInFlight: true)
+    .cancellable(id: CancelID.reload, cancelInFlight: true)
   }
 
   func updateFavourite(id: String, isFavourite: Bool, state: inout State) -> EffectOf<Self> {
@@ -124,20 +113,28 @@ private extension FavouriteBreedsFeature {
     }
 
     return .run { [breeds = state.breeds] send in
-      _ = await environment.updateBreedIsFavorite(id, isFavourite)
+      try? await breedStorageService.setFavourite(id: id, isFavourite: isFavourite)
 
       if isFavourite {
-        await send(.internal(.favouritesLoaded(await environment.fetchFavouriteBreeds())))
+        await send(.internal(.favouritesLoaded(await breedStorageService.fetchFavourites())))
       } else {
         await send(.internal(.favouritesLoaded(breeds.filter { $0.id != id })))
       }
     }
-    .cancellable(id: "breedDetails.updateEntity", cancelInFlight: true)
+    .cancellable(id: CancelID.updateFavourite, cancelInFlight: true)
   }
 
   func fetchImages(for breeds: [CatBreed]) -> EffectOf<Self> {
     .merge(
-      breeds.map { EffectOf<Self>.send(.fetchImage(.view(.fetchImage($0.id, $0.referenceImageId)))) }
+      breeds.map { breed -> EffectOf<Self> in
+        .run(priority: .background) { send in
+          guard let source = await imageService.imageSource(for: breed) else {
+            return
+          }
+
+          await send(.internal(.imageLoaded(breedId: breed.id, source)))
+        }
+      }
     )
   }
 }

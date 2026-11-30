@@ -34,15 +34,15 @@ struct PersistenceController {
 
 extension NSManagedObjectContext {
 
-  func saveIfNeeded() -> EmptyResult<CrudError> {
+  func saveIfNeeded() throws {
+    guard hasChanges else {
+      return
+    }
+
     do {
-      if hasChanges {
-        try save()
-      }
-      
-      return .success
+      try save()
     } catch {
-      return .error(.saveChangesFailed)
+      throw CrudError.saveChangesFailed
     }
   }
 

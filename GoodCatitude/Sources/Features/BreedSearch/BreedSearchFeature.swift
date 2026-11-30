@@ -10,25 +10,42 @@ import Foundation
 
 @Reducer
 struct BreedSearchFeature {
+  @Dependency(\.breedAPIService) var breedAPIService
+  @Dependency(\.breedStorageService) var breedStorageService
+  @Dependency(\.imageService) var imageService
   @Dependency(\.continuousClock) var clock
 
   @ObservableState
   struct State: Equatable {
     var breeds: [CatBreed] = []
-    var searchQuery: String = ""
+    var searchQuery = ""
+    var pagination = Pagination()
+    var isSearching = false
     @Presents var alert: AlertState<Action.AlertAction>?
 
-    var fetchBreedsState = FetchBreedsDomain.State()
-    var fetchImageState = FetchImageFeature.State()
-    var searchBreedsState = SearchBreedsDomain.State()
-    var localStorageState = LocalStorageDomain.State()
-
     var isLoading: Bool {
-      fetchBreedsState.isLoading || searchBreedsState.isLoading
+      pagination.isLoading || isSearching
     }
 
     func isLastBreed(id: String) -> Bool {
       breeds.last?.id == id || breeds.isEmpty
+    }
+  }
+
+  struct Pagination: Equatable {
+    enum Source: Equatable {
+      case remote
+      case local
+    }
+
+    var page = 0
+    var limit = 12
+    var hasMorePages = true
+    var isLoading = false
+    var source = Source.remote
+
+    var canLoadNextPage: Bool {
+      hasMorePages && !isLoading
     }
   }
 
@@ -42,6 +59,11 @@ struct BreedSearchFeature {
 
     enum InternalAction: Equatable {
       case searchQueryDebounced
+      case pageLoaded([CatBreed])
+      case pageFailed(FailureType)
+      case searchLoaded([CatBreed])
+      case searchFailed(query: String, FailureType)
+      case imageLoaded(breedId: String, ImageSource)
     }
 
     enum DelegateAction: Equatable {
@@ -55,47 +77,23 @@ struct BreedSearchFeature {
     case delegate(DelegateAction)
     case alert(PresentationAction<AlertAction>)
     case binding(BindingAction<State>)
-
-    case fetchBreeds(FetchBreedsDomain.Action)
-    case fetchImage(FetchImageFeature.Action)
-    case searchBreeds(SearchBreedsDomain.Action)
-    case localStorage(LocalStorageDomain.Action)
   }
 
-  enum BreedSearchError: Error, Equatable {
-    case fetchBreedsFailed(HttpError)
-    case fetchImageFailed(HttpError)
-    case storeBreedsFailed(CrudError)
-  }
+	enum CancelID {
+		case searchQuery
+		case page
+		case search
+	}
 
   var body: some ReducerOf<Self> {
     BindingReducer()
-
-    Scope(state: \.fetchBreedsState, action: \.fetchBreeds) {
-      FetchBreedsDomain()
-    }
-
-    Scope(state: \.fetchImageState, action: \.fetchImage) {
-      FetchImageFeature()
-    }
-
-    Scope(state: \.searchBreedsState, action: \.searchBreeds) {
-      SearchBreedsDomain()
-    }
-
-    Scope(state: \.localStorageState, action: \.localStorage) {
-      LocalStorageDomain()
-    }
 
     Reduce { state, action in
       switch action {
       case let .view(action): viewBody(action, state: &state)
       case let .internal(action): internalBody(action, state: &state)
       case let .binding(action): bindingBody(action, state: &state)
-      case let .fetchBreeds(.delegate(action)): fetchBreedsBody(action, state: &state)
-      case let .fetchImage(.delegate(action)): fetchImageBody(action, state: &state)
-      case let .searchBreeds(.delegate(action)): searchBreedsBody(action, state: &state)
-      case .delegate, .alert, .fetchBreeds, .fetchImage, .searchBreeds, .localStorage: .none
+      case .delegate, .alert: .none
       }
     }
     .ifLet(\.$alert, action: \.alert)
@@ -111,7 +109,7 @@ private extension BreedSearchFeature {
         return .none
       }
 
-      return .send(.fetchBreeds(.view(.fetchNextPage)))
+      return fetchNextPage(state: &state)
 
     case .reload:
       return search(state: &state)
@@ -121,11 +119,11 @@ private extension BreedSearchFeature {
         return .none
       }
 
-      if state.fetchBreedsState.canLoadNextPage {
+      if state.pagination.canLoadNextPage {
         state.alert = nil
       }
 
-      return .send(.fetchBreeds(.view(.fetchNextPage)))
+      return fetchNextPage(state: &state)
 
     case let .favouriteTapped(id, isFavourite):
       if let index = state.breeds.firstIndex(where: { $0.id == id }) {
@@ -138,7 +136,55 @@ private extension BreedSearchFeature {
 
   func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case .searchQueryDebounced: search(state: &state)
+    case .searchQueryDebounced:
+      return search(state: &state)
+
+    case let .pageLoaded(breeds):
+      state.pagination.isLoading = false
+
+      guard !breeds.isEmpty else {
+        state.pagination.hasMorePages = false
+
+        return .none
+      }
+
+      state.pagination.page += 1
+      state.breeds += breeds.filter { newBreed in
+        !state.breeds.contains { $0.id == newBreed.id }
+      }
+
+      return .merge(
+        fetchImages(for: breeds),
+        storeBreeds(breeds)
+      )
+
+    case let .pageFailed(failure):
+      state.alert = .failure(message: failure.message)
+      state.pagination.isLoading = false
+      state.pagination.source = .local
+
+      return fetchNextPage(state: &state)
+
+    case let .searchLoaded(breeds):
+      state.isSearching = false
+      state.breeds = breeds
+
+      return .merge(
+        fetchImages(for: breeds),
+        storeBreeds(breeds)
+      )
+
+    case let .searchFailed(query, failure):
+      state.alert = .failure(message: failure.message)
+
+      return searchStoredBreeds(query: query)
+
+    case let .imageLoaded(breedId, source):
+      if let index = state.breeds.firstIndex(where: { $0.id == breedId }) {
+        state.breeds[index].image = source
+      }
+
+      return .none
     }
   }
 
@@ -148,69 +194,26 @@ private extension BreedSearchFeature {
     default: .none
     }
   }
-
-  func fetchBreedsBody(_ action: FetchBreedsDomain.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case let .didFetchBreeds(breeds):
-      state.breeds += breeds.filter { newBreed in
-        !state.breeds.contains { $0.id == newBreed.id }
-      }
-
-      return .merge(
-        fetchImages(for: breeds),
-        .send(.localStorage(.view(.storeBreeds(breeds))))
-      )
-
-    case let .didFail(failure):
-      state.alert = .failure(message: failure.message)
-
-      return .none
-    }
-  }
-
-  func fetchImageBody(_ action: FetchImageFeature.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case let .didUpdateImage(breedId, source):
-      if let index = state.breeds.firstIndex(where: { $0.id == breedId }) {
-        state.breeds[index].image = source
-      }
-
-      return .none
-
-    case .didFail:
-      return .none
-    }
-  }
-
-  func searchBreedsBody(_ action: SearchBreedsDomain.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case let .didUpdateBreeds(breeds):
-      state.breeds = breeds
-
-      return .merge(
-        fetchImages(for: breeds),
-        .send(.localStorage(.view(.storeBreeds(breeds))))
-      )
-
-    case let .didFail(failure):
-      state.alert = .failure(message: failure.message)
-
-      return .none
-    }
-  }
 }
 
 // MARK: Effects
 private extension BreedSearchFeature {
   func search(state: inout State) -> EffectOf<Self> {
-    let query = state.searchQuery
-
     state.breeds = []
     state.alert = nil
+    state.pagination = Pagination()
+    state.isSearching = !state.searchQuery.isEmpty
+
+    guard state.isSearching else {
+      return .merge(
+        .cancel(id: CancelID.search),
+        fetchNextPage(state: &state)
+      )
+    }
 
     return .merge(
-      .send(.fetchBreeds(.view(.resetPagination))),
-      .send(query.isEmpty ? .fetchBreeds(.view(.fetchNextPage)) : .searchBreeds(.view(.searchBreed(query))))
+      .cancel(id: CancelID.page),
+      searchBreeds(query: state.searchQuery)
     )
   }
 
@@ -220,12 +223,72 @@ private extension BreedSearchFeature {
 
       await send(.internal(.searchQueryDebounced))
     }
-    .cancellable(id: "searchQuery", cancelInFlight: true)
+    .cancellable(id: CancelID.searchQuery, cancelInFlight: true)
+  }
+
+  func fetchNextPage(state: inout State) -> EffectOf<Self> {
+    guard state.pagination.canLoadNextPage else {
+      return .none
+    }
+
+    state.pagination.isLoading = true
+
+    let pagination = state.pagination
+
+    switch pagination.source {
+    case .remote:
+      return .run { send in
+        let breeds = try await breedAPIService.fetchBreeds(page: pagination.page, limit: pagination.limit)
+
+        await send(.internal(.pageLoaded(breeds)))
+      } catch: { error, send in
+        await send(.internal(.pageFailed(FailureType(error: error))))
+      }
+      .cancellable(id: CancelID.page, cancelInFlight: true)
+
+    case .local:
+      return .run { send in
+        let breeds = await breedStorageService.fetchBreeds(page: pagination.page, limit: pagination.limit)
+
+        await send(.internal(.pageLoaded(breeds)))
+      }
+      .cancellable(id: CancelID.page, cancelInFlight: true)
+    }
+  }
+
+  func searchBreeds(query: String) -> EffectOf<Self> {
+    .run { send in
+      await send(.internal(.searchLoaded(try await breedAPIService.searchBreeds(query: query))))
+    } catch: { error, send in
+      await send(.internal(.searchFailed(query: query, FailureType(error: error))))
+    }
+    .cancellable(id: CancelID.search, cancelInFlight: true)
+  }
+
+  func searchStoredBreeds(query: String) -> EffectOf<Self> {
+    .run { send in
+      await send(.internal(.searchLoaded(await breedStorageService.searchBreeds(query: query))))
+    }
+    .cancellable(id: CancelID.search, cancelInFlight: true)
+  }
+
+  func storeBreeds(_ breeds: [CatBreed]) -> EffectOf<Self> {
+    .run { _ in
+      try? await breedStorageService.saveBreeds(breeds)
+    }
   }
 
   func fetchImages(for breeds: [CatBreed]) -> EffectOf<Self> {
     .merge(
-      breeds.map { EffectOf<Self>.send(.fetchImage(.view(.fetchImage($0.id, $0.referenceImageId)))) }
+      breeds.map { breed -> EffectOf<Self> in
+        .run(priority: .background) { send in
+          guard let source = await imageService.imageSource(for: breed) else {
+            return
+          }
+
+          await send(.internal(.imageLoaded(breedId: breed.id, source)))
+        }
+      }
     )
   }
 }

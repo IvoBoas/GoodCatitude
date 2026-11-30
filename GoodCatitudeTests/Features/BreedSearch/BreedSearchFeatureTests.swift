@@ -5,147 +5,301 @@
 //  Created by Ivo Vilas Boas  on 12/12/2024.
 //
 
-import XCTest
 import ComposableArchitecture
+import SwiftUI
+import XCTest
 @testable import GoodCatitude
 
+@MainActor
 final class BreedSearchFeatureTests: XCTestCase {
 
   func testOnAppear_AlreadyHasData() async {
-    let (store, _) = await makeSUT(breeds: TestsSeeds.breedSeedsRemote)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote)
 
     await store.send(.view(.onAppear))
   }
 
   func testOnAppear_WasSearching() async {
-    let (store, _) = await makeSUT(searchQuery: "some query")
+    let (store, _) = makeSUT(searchQuery: "some query")
 
     await store.send(.view(.onAppear))
   }
 
-  func testOnAppear_IsStarting() async {
-    let (store, _) = await makeSUT()
+  func testOnAppear_FetchesFirstPage() async {
+    let breeds = TestsSeeds.breedSeedsLoading
+    let (store, _) = makeSUT()
 
-    await store.send(.view(.onAppear))
-    await store.receive(.fetchBreeds(.view(.fetchNextPage))) { state in
-      state.fetchBreedsState.isLoading = true
+    await store.send(.view(.onAppear)) {
+      $0.pagination.isLoading = true
     }
 
-    await MainActor.run { store.exhaustivity = .off }
+    await store.receive(.internal(.pageLoaded(breeds))) {
+      $0.pagination.isLoading = false
+      $0.pagination.page = 1
+      $0.breeds = breeds
+    }
+
+    await store.finish()
+  }
+
+  func testFetchNextPage_EmptyResult() async {
+    let (store, _) = makeSUT {
+      $0.breedAPIService.fetchBreeds = { _, _ in [] }
+    }
+
+    await store.send(.view(.onAppear)) {
+      $0.pagination.isLoading = true
+    }
+
+    await store.receive(.internal(.pageLoaded([]))) {
+      $0.pagination.isLoading = false
+      $0.pagination.hasMorePages = false
+    }
+
+    await store.finish()
+  }
+
+  func testFetchNextPage_RemoteFailure_FallsBackToStoredBreeds() async {
+    let error = HttpError.networkUnavailable
+    let failure = FailureType(error: error)
+    let breeds = TestsSeeds.breedSeedsLoading
+    let (store, _) = makeSUT {
+      $0.breedAPIService.fetchBreeds = { _, _ in throw error }
+    }
+
+    await store.send(.view(.onAppear)) {
+      $0.pagination.isLoading = true
+    }
+
+    await store.receive(.internal(.pageFailed(failure))) {
+      $0.alert = AlertState { TextState(failure.message) }
+      $0.pagination.source = .local
+    }
+
+    await store.receive(.internal(.pageLoaded(breeds))) {
+      $0.pagination.isLoading = false
+      $0.pagination.page = 1
+      $0.breeds = breeds
+    }
+
+    await store.finish()
+  }
+
+  func testFetchNextPage_IsAlreadyLoading() async {
+    let (store, _) = makeSUT(pagination: BreedSearchFeature.Pagination(isLoading: true))
+
+    await store.send(.view(.breedAppeared(id: "1")))
+  }
+
+  func testFetchNextPage_NoMorePages() async {
+    let (store, _) = makeSUT(pagination: BreedSearchFeature.Pagination(hasMorePages: false))
+
+    await store.send(.view(.breedAppeared(id: "1")))
+  }
+
+  func testPageLoaded_StoresBreeds() async {
+    let breeds = TestsSeeds.breedSeedsLoading
+    let storedBreeds = LockIsolated<[CatBreed]>([])
+    let (store, _) = makeSUT {
+      $0.breedStorageService.saveBreeds = { breeds in storedBreeds.setValue(breeds) }
+    }
+
+    await store.send(.view(.onAppear)) {
+      $0.pagination.isLoading = true
+    }
+
+    await store.receive(.internal(.pageLoaded(breeds))) {
+      $0.pagination.isLoading = false
+      $0.pagination.page = 1
+      $0.breeds = breeds
+    }
+
+    await store.finish()
+
+    XCTAssertEqual(storedBreeds.value, breeds)
+  }
+
+  func testPageLoaded_LoadsImages() async {
+    let breed = CatBreed(id: "1", name: "Bengal", image: .loading)
+    let data = Data([0x01, 0x02, 0x03])
+    let (store, _) = makeSUT {
+      $0.breedAPIService.fetchBreeds = { _, _ in [breed] }
+      $0.imageService.loadImage = { imageId in .local(imageId, data) }
+    }
+
+    await store.send(.view(.onAppear)) {
+      $0.pagination.isLoading = true
+    }
+
+    await store.receive(.internal(.pageLoaded([breed]))) {
+      $0.pagination.isLoading = false
+      $0.pagination.page = 1
+      $0.breeds = [breed]
+    }
+
+    await store.receive(.internal(.imageLoaded(breedId: "1", .local("1", data)))) {
+      $0.breeds[0].image = .local("1", data)
+    }
+
+    await store.finish()
+  }
+
+  func testPageLoaded_BreedWithoutImage_UsesDefaultAvatar() async {
+    let breed = CatBreed(
+      id: "1",
+      name: "Bengal",
+      countryCode: nil,
+      origin: nil,
+      description: nil,
+      lifespan: "",
+      temperament: "",
+      isFavourite: false,
+      referenceImageId: nil,
+      image: .loading
+    )
+    let (store, _) = makeSUT {
+      $0.breedAPIService.fetchBreeds = { _, _ in [breed] }
+    }
+
+    await store.send(.view(.onAppear)) {
+      $0.pagination.isLoading = true
+    }
+
+    await store.receive(.internal(.pageLoaded([breed]))) {
+      $0.pagination.isLoading = false
+      $0.pagination.page = 1
+      $0.breeds = [breed]
+    }
+
+    await store.receive(.internal(.imageLoaded(breedId: "1", .assets(.defaultBreedAvatar)))) {
+      $0.breeds[0].image = .assets(.defaultBreedAvatar)
+    }
+
+    await store.finish()
   }
 
   func testReload_SearchQueryIsEmpty() async {
-    let (store, _) = await makeSUT(
-      searchQuery: "",
-      fetchState: FetchBreedsDomain.State(
-        currentPage: 3,
-        hasMorePages: false
-      )
+    let breeds = TestsSeeds.breedSeedsLoading
+    let (store, _) = makeSUT(
+      breeds: TestsSeeds.breedSeedsRemote,
+      pagination: BreedSearchFeature.Pagination(page: 3, hasMorePages: false)
     )
 
-    await store.send(.view(.reload))
-    await store.receive(.fetchBreeds(.view(.resetPagination))) { state in
-      state.fetchBreedsState.isLoading = false
-      state.fetchBreedsState.hasMorePages = true
-      state.fetchBreedsState.currentPage = 0
+    await store.send(.view(.reload)) {
+      $0.breeds = []
+      $0.pagination = BreedSearchFeature.Pagination(isLoading: true)
     }
 
-    await store.receive(.fetchBreeds(.view(.fetchNextPage))) { state in
-      state.fetchBreedsState.isLoading = true
+    await store.receive(.internal(.pageLoaded(breeds))) {
+      $0.pagination.isLoading = false
+      $0.pagination.page = 1
+      $0.breeds = breeds
     }
 
-    await MainActor.run { store.exhaustivity = .off }
+    await store.finish()
   }
 
   func testReload_SearchQueryHasValue() async {
-    let (store, _) = await makeSUT(searchQuery: "Siamese")
+    let siamese = TestsSeeds.breedSeedsLoading[1]
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote, searchQuery: "siam")
 
-    await store.send(.view(.reload))
-    await store.receive(.fetchBreeds(.view(.resetPagination)))
-    await store.receive(.searchBreeds(.view(.searchBreed("Siamese")))) { state in
-      state.searchBreedsState.isLoading = true
+    await store.send(.view(.reload)) {
+      $0.breeds = []
+      $0.isSearching = true
     }
 
-    await MainActor.run { store.exhaustivity = .off }
+    await store.receive(.internal(.searchLoaded([siamese]))) {
+      $0.isSearching = false
+      $0.breeds = [siamese]
+    }
+
+    await store.finish()
   }
 
-  func testBreedAppeared_WithEmptyBreeds() async {
-    let (store, _) = await makeSUT()
-
-    await store.send(.view(.breedAppeared(id: "1")))
-    await store.receive(\.fetchBreeds.view.fetchNextPage) { state in
-      state.fetchBreedsState.isLoading = true
+  func testSearch_RemoteFailure_FallsBackToStoredBreeds() async {
+    let error = HttpError.networkUnavailable
+    let failure = FailureType(error: error)
+    let bengal = TestsSeeds.breedSeedsLoading[0]
+    let (store, _) = makeSUT(searchQuery: "beng") {
+      $0.breedAPIService.searchBreeds = { _ in throw error }
     }
 
-    await MainActor.run { store.exhaustivity = .off }
-
-    let breeds = TestsSeeds.breedSeedsLoading
-
-    await store.receive(.fetchBreeds(.delegate(.didFetchBreeds(breeds))))
-
-    for breed in breeds {
-      await store.receive(.fetchImage(.view(.fetchImage(breed.id, breed.id))))
+    await store.send(.view(.reload)) {
+      $0.isSearching = true
     }
 
-    await store.receive(.localStorage(.view(.storeBreeds(breeds))))
+    await store.receive(.internal(.searchFailed(query: "beng", failure))) {
+      $0.alert = AlertState { TextState(failure.message) }
+    }
+
+    await store.receive(.internal(.searchLoaded([bengal]))) {
+      $0.isSearching = false
+      $0.breeds = [bengal]
+    }
+
+    await store.finish()
   }
 
   func testBreedAppeared_WithMatchingId() async {
     let breed = CatBreed(id: "0", name: "Persian", image: .remote("0", "0"))
-    let (store, _) = await makeSUT(breeds: [breed])
+    let (store, _) = makeSUT(breeds: [breed])
 
-    await store.send(.view(.breedAppeared(id: "0")))
-    await store.receive(.fetchBreeds(.view(.fetchNextPage))) { state in
-      state.fetchBreedsState.isLoading = true
+    await store.send(.view(.breedAppeared(id: "0"))) {
+      $0.pagination.isLoading = true
     }
 
-    await MainActor.run { store.exhaustivity = .off }
-
-    let breeds = TestsSeeds.breedSeedsLoading
-    await store.receive(.fetchBreeds(.delegate(.didFetchBreeds(breeds)))) { state in
-      state.breeds = [breed] + TestsSeeds.breedSeedsLoading
+    await store.receive(.internal(.pageLoaded(TestsSeeds.breedSeedsLoading))) {
+      $0.pagination.isLoading = false
+      $0.pagination.page = 1
+      $0.breeds = [breed] + TestsSeeds.breedSeedsLoading
     }
+
+    await store.finish()
   }
 
   func testBreedAppeared_WithNonMatchingId() async {
-    let (store, _) = await makeSUT(breeds: TestsSeeds.breedSeedsLoading)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsLoading)
 
     await store.send(.view(.breedAppeared(id: "1")))
   }
 
   func testFavouriteTapped_UpdatesBreedAndNotifiesParent() async {
-    let (store, _) = await makeSUT(breeds: TestsSeeds.breedSeedsRemote)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote)
 
-    await store.send(.view(.favouriteTapped(id: "1", isFavourite: true))) { state in
-      state.breeds[0].isFavourite = true
+    await store.send(.view(.favouriteTapped(id: "1", isFavourite: true))) {
+      $0.breeds[0].isFavourite = true
     }
 
     await store.receive(.delegate(.didToggleFavourite(id: "1", isFavourite: true)))
+
+    await store.finish()
   }
 
   func testSearchQueryBinding_EmptyQuery() async {
-    let (store, clock) = await makeSUT(
+    let breeds = TestsSeeds.breedSeedsLoading
+    let (store, clock) = makeSUT(
       breeds: TestsSeeds.breedSeedsRemote,
       searchQuery: "some query"
     )
 
-    await store.send(.binding(.set(\.searchQuery, ""))) { state in
-      state.searchQuery = ""
+    await store.send(.binding(.set(\.searchQuery, ""))) {
+      $0.searchQuery = ""
     }
 
     await clock.advance(by: .milliseconds(150))
 
-    await store.receive(.internal(.searchQueryDebounced)) { state in
-      state.breeds = []
+    await store.receive(.internal(.searchQueryDebounced)) {
+      $0.breeds = []
+      $0.pagination.isLoading = true
     }
 
-    await store.receive(.fetchBreeds(.view(.resetPagination)))
-
-    await store.receive(.fetchBreeds(.view(.fetchNextPage))) { state in
-      state.fetchBreedsState.isLoading = true
+    await store.receive(.internal(.pageLoaded(breeds))) {
+      $0.pagination.isLoading = false
+      $0.pagination.page = 1
+      $0.breeds = breeds
     }
 
-    await MainActor.run { store.exhaustivity = .off }
+    await store.finish()
   }
 
 }
@@ -155,43 +309,38 @@ extension BreedSearchFeatureTests {
   private func makeSUT(
     breeds: [CatBreed] = [],
     searchQuery: String = "",
-    fetchState: FetchBreedsDomain.State = FetchBreedsDomain.State()
-  ) async -> (TestStoreOf<BreedSearchFeature>, TestClock<Duration>) {
-    let breedSearchEnvironment = BreedSearchEnvironment(
-      fetchBreeds: { _, _ in return .success(TestsSeeds.breedSeedsLoading) },
-      fetchLocalBreeds: { _, _ in return TestsSeeds.breedSeedsLoading },
-      searchBreeds: { query in
-        return .success(TestsSeeds.breedSeedsLoading.filter { $0.name.lowercased().contains(query) })
-      },
-      searchBreedsLocally: { query in
-        return TestsSeeds.breedSeedsLoading.filter { $0.name.lowercased().contains(query) }
-      },
-      storeBreedsLocally: { _ in return .success }
-    )
-
-    let fetchImageEnvironment = FetchImageEnvironment(
-      fetchImageInfo: { id in return .success(.remote(id, id)) },
-      storeImageLocally: { _, _ in return },
-      loadLocalImage: { _ in return Data([0x01, 0x02, 0x03]) },
-      fetchRemoteImageData: { _ in return .success(Data([0x01, 0x02, 0x03])) }
-    )
-
+    pagination: BreedSearchFeature.Pagination = BreedSearchFeature.Pagination(),
+    dependencies: (inout DependencyValues) -> Void = { _ in }
+  ) -> (TestStoreOf<BreedSearchFeature>, TestClock<Duration>) {
     let clock = TestClock()
 
-    return await (TestStore(
+    let store = TestStore(
       initialState: BreedSearchFeature.State(
         breeds: breeds,
         searchQuery: searchQuery,
-        fetchBreedsState: fetchState
+        pagination: pagination
       )
-    ) { BreedSearchFeature() } withDependencies: { dependencies in
-      dependencies.breedSearchEnvironment = breedSearchEnvironment
-      dependencies.fetchImageEnvironment = fetchImageEnvironment
-      dependencies.favouriteBreedsEnvironment = .preview
-      dependencies.continuousClock = clock
-      dependencies.persistentContainer = PersistenceController(inMemory: true).container
-      dependencies.catBreedCrud = CatBreedCrud()
-    }, clock)
+    ) {
+      BreedSearchFeature()
+    } withDependencies: {
+      $0.continuousClock = clock
+      $0.breedAPIService.fetchBreeds = { _, _ in TestsSeeds.breedSeedsLoading }
+      $0.breedAPIService.searchBreeds = { query in TestsSeeds.breedSeedsLoading.matching(query) }
+      $0.breedStorageService.fetchBreeds = { _, _ in TestsSeeds.breedSeedsLoading }
+      $0.breedStorageService.searchBreeds = { query in TestsSeeds.breedSeedsLoading.matching(query) }
+      $0.breedStorageService.saveBreeds = { _ in }
+      $0.imageService.loadImage = { _ in throw HttpError.unknown }
+
+      dependencies(&$0)
+    }
+
+    return (store, clock)
   }
 
+}
+
+private extension Array where Element == CatBreed {
+  func matching(_ query: String) -> Self {
+    filter { $0.name.lowercased().contains(query.lowercased()) }
+  }
 }

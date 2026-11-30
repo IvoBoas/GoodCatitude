@@ -68,9 +68,6 @@ private extension String {
   FavouriteBreedsView(
     store: Store(initialState: FavouriteBreedsFeature.State()) {
       FavouriteBreedsFeature()
-    } withDependencies: {
-      $0.breedSearchEnvironment = BreedSearchEnvironment.preview
-      $0.favouriteBreedsEnvironment = FavouriteBreedsEnvironment.preview
     }
   )
 }
