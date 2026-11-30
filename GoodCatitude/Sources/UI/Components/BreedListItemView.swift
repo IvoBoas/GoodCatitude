@@ -5,7 +5,6 @@
 //  Created by Ivo Pereira Vilas Boas on 30/11/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct BreedListItemView: View {
@@ -26,7 +25,11 @@ struct BreedListItemView: View {
 		VStack(alignment: .center, spacing: .spacingS) {
 			Color.clear
 				.aspectRatio(1, contentMode: .fit)
-				.overlay { breedImage }
+				.overlay {
+					BreedImageView(imageId: breed.referenceImageId, pointSize: .thumbnailSize) {
+						placeholder
+					}
+				}
 				.clipShape(.circle)
 				.overlay(alignment: .bottomTrailing) { favoriteButton }
 
@@ -46,35 +49,6 @@ struct BreedListItemView: View {
 		}
 		.contentShape(.rect)
 		.onTapGesture { onAction(.card) }
-	}
-
-	@ViewBuilder
-	private var breedImage: some View {
-		switch breed.image {
-		case .loading:
-			placeholder
-
-		case let .assets(name):
-			Image(name)
-				.resizable()
-				.scaledToFill()
-
-		case let .local(_, data):
-			if let image = UIImage(data: data) {
-				Image(uiImage: image)
-					.resizable()
-					.scaledToFill()
-			} else {
-				placeholder
-			}
-
-		case let .remote(_, url):
-			KFImage(URL(string: url))
-				.placeholder { placeholder }
-				.cacheOriginalImage()
-				.resizable()
-				.scaledToFill()
-		}
 	}
 
 	private var favoriteButton: some View {
@@ -142,6 +116,7 @@ private extension BreedListItemView {
 
 // MARK: - Constants
 private extension CGFloat {
+	static let thumbnailSize: Self = 200
 	static let favoriteIconSize: Self = 12
 	static let favoriteBadgeShadowRadius: Self = 2
 	static let favoriteBadgeShadowY: Self = 2
@@ -172,8 +147,7 @@ private extension Color {
 			lifespan: "15",
 			temperament: "",
 			isFavorite: isFavorite,
-			referenceImageId: "1",
-			image: .assets(.breed)
+			referenceImageId: "1"
 		),
 		onAction: { action in
 			switch action {

@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		D79456662D0B609700D8C443 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = D79456652D0B609700D8C443 /* Alamofire */; };
 		D794566A2D0B60A000D8C443 /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = D79456692D0B60A000D8C443 /* ComposableArchitecture */; };
-		D7B2EE622D0C7E1C002D45CE /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = D7B2EE612D0C7E1C002D45CE /* Kingfisher */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -74,7 +73,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D7B2EE622D0C7E1C002D45CE /* Kingfisher in Frameworks */,
 				D79456662D0B609700D8C443 /* Alamofire in Frameworks */,
 				D794566A2D0B60A000D8C443 /* ComposableArchitecture in Frameworks */,
 			);
@@ -139,7 +137,6 @@
 			packageProductDependencies = (
 				D79456652D0B609700D8C443 /* Alamofire */,
 				D79456692D0B60A000D8C443 /* ComposableArchitecture */,
-				D7B2EE612D0C7E1C002D45CE /* Kingfisher */,
 			);
 			productName = GoodCatitude;
 			productReference = D73E47692D0AEFC700CF0181 /* GoodCatitude.app */;
@@ -222,7 +219,6 @@
 			packageReferences = (
 				D7D2E12C2D0B5F5400E5B8D3 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */,
 				D7D2E12D2D0B5F5E00E5B8D3 /* XCRemoteSwiftPackageReference "Alamofire" */,
-				D7B2EE602D0C7E1C002D45CE /* XCRemoteSwiftPackageReference "Kingfisher" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D73E476A2D0AEFC700CF0181 /* Products */;
@@ -603,14 +599,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		D7B2EE602D0C7E1C002D45CE /* XCRemoteSwiftPackageReference "Kingfisher" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/onevcat/Kingfisher";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 8.1.2;
-			};
-		};
 		D7D2E12C2D0B5F5400E5B8D3 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/pointfreeco/swift-composable-architecture.git";
@@ -639,11 +627,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D7D2E12C2D0B5F5400E5B8D3 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
 			productName = ComposableArchitecture;
-		};
-		D7B2EE612D0C7E1C002D45CE /* Kingfisher */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = D7B2EE602D0C7E1C002D45CE /* XCRemoteSwiftPackageReference "Kingfisher" */;
-			productName = Kingfisher;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

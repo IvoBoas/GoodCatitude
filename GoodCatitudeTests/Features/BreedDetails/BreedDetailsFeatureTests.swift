@@ -40,7 +40,7 @@ extension BreedDetailsFeatureTests {
     dependencies: (inout DependencyValues) -> Void = { _ in }
   ) -> TestStoreOf<BreedDetailsFeature> {
     TestStore(
-      initialState: BreedDetailsFeature.State(breed: TestsSeeds.breedSeedsRemote[0])
+      initialState: BreedDetailsFeature.State(breed: TestsSeeds.breedSeeds[0])
     ) {
       BreedDetailsFeature()
     } withDependencies: {

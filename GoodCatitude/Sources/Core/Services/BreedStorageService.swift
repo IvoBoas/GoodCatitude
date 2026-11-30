@@ -118,8 +118,7 @@ private extension CatBreed {
       lifespan: entity.lifespan,
       temperament: entity.temperament,
       isFavorite: entity.isFavorite,
-      referenceImageId: entity.imageId,
-      image: .loading
+      referenceImageId: entity.imageId
     )
   }
 }

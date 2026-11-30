@@ -17,7 +17,6 @@ struct CatBreed: Equatable, Identifiable {
   let temperament: String
   var isFavorite: Bool
   let referenceImageId: String?
-  var image: ImageSource
 
   init(
     id: String,
@@ -28,8 +27,7 @@ struct CatBreed: Equatable, Identifiable {
     lifespan: String,
     temperament: String,
     isFavorite: Bool,
-    referenceImageId: String?,
-    image: ImageSource
+    referenceImageId: String?
   ) {
     self.id = id
     self.name = name
@@ -40,7 +38,6 @@ struct CatBreed: Equatable, Identifiable {
     self.temperament = temperament
     self.isFavorite = isFavorite
     self.referenceImageId = referenceImageId
-    self.image = image
   }
 
   init(
@@ -55,7 +52,6 @@ struct CatBreed: Equatable, Identifiable {
     self.temperament = response.temperament
     self.referenceImageId = response.referenceImageId
     self.isFavorite = isFavorite
-    self.image = .loading
     self.lifespan = response.lifespan
       .replacingOccurrences(of: " ", with: "")
       .split(separator: "-")

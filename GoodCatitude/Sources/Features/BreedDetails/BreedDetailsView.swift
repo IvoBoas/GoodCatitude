@@ -6,7 +6,6 @@
 //
 
 import ComposableArchitecture
-import Kingfisher
 import SwiftUI
 
 @ViewAction(for: BreedDetailsFeature.self)
@@ -19,7 +18,7 @@ struct BreedDetailsView: View {
 
 	var body: some View {
 		ScrollView {
-			heroCard(source: store.breed.image)
+			heroImage
 				.clipShape(.rect(cornerRadius: .radiusL))
 				.visualEffect { content, proxy in
 					content.offset(y: -max(proxy.frame(in: .scrollView).minY, 0))
@@ -103,35 +102,12 @@ struct BreedDetailsView: View {
 		.ignoresSafeArea()
 	}
 
-	@ViewBuilder
-	private func heroCard(source: ImageSource) -> some View {
-		switch source {
-		case .loading:
+	private var heroImage: some View {
+		BreedImageView(imageId: store.breed.referenceImageId, pointSize: .heroImageSize) {
 			progressView
-
-		case let .assets(name):
-			Image(name)
-				.resizable()
-				.scaledToFill()
-				.clipped()
-				.clipShape(RoundedRectangle(cornerRadius: .radiusS))
-
-		case let .local(_, data):
-			Image(uiImage: UIImage(data: data) ?? UIImage())
-				.resizable()
-				.scaledToFill()
-				.clipped()
-				.clipShape(RoundedRectangle(cornerRadius: .radiusS))
-
-		case let .remote(_, url):
-			KFImage(URL(string: url))
-				.placeholder { progressView }
-				.loadDiskFileSynchronously()
-				.cacheOriginalImage()
-				.resizable()
-				.scaledToFill()
-				.clipped()
 		}
+		.clipped()
+		.clipShape(RoundedRectangle(cornerRadius: .radiusS))
 	}
 
 	private var progressView: some View {
@@ -160,6 +136,7 @@ private extension CGFloat {
   static let cardShadowRadius: Self = 10
   static let contentOverlapOffset: Self = -40
   static let favoriteIconSize: Self = 24
+  static let heroImageSize: Self = 440
 }
 
 private extension Double {
@@ -188,8 +165,7 @@ private extension String {
     lifespan: "10 - 15",
     temperament: "Affectionate, Social, Intelligent, Playful, Active",
     isFavorite: true,
-    referenceImageId: "1",
-    image: .assets(.breed)
+    referenceImageId: "1"
   )
 
   return BreedDetailsView(

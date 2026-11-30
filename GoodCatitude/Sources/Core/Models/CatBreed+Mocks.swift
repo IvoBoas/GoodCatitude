@@ -22,8 +22,7 @@ extension Array where Element == CatBreed {
         lifespan: "lifespan",
         temperament: "temperament",
         isFavorite: Bool.random(),
-        referenceImageId: "0XYvRd7oD",
-        image: .loading
+        referenceImageId: "0XYvRd7oD"
       )
     }
   }
@@ -43,8 +42,7 @@ extension Array where Element == CatBreed {
         lifespan: "15",
         temperament: "Affectionate, Social, Intelligent, Playful, Active",
         isFavorite: true,
-        referenceImageId: "1",
-        image: .assets(.breed)
+        referenceImageId: "1"
       )
     }
   }

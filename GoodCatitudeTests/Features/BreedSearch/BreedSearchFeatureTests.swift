@@ -13,7 +13,7 @@ import XCTest
 @MainActor
 final class BreedSearchFeatureTests: XCTestCase {
   func testOnAppear_AlreadyHasData() async {
-    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds)
 
     await store.send(.view(.onAppear))
   }
@@ -25,7 +25,7 @@ final class BreedSearchFeatureTests: XCTestCase {
   }
 
   func testOnAppear_FetchesFirstPage() async {
-    let breeds = TestsSeeds.breedSeedsLoading
+    let breeds = TestsSeeds.breedSeeds
     let (store, _) = makeSUT()
 
     await store.send(.view(.onAppear)) {
@@ -61,7 +61,7 @@ final class BreedSearchFeatureTests: XCTestCase {
   func testFetchNextPage_RemoteFailure_FallsBackToStoredBreeds() async {
     let error = HttpError.networkUnavailable
     let failure = FailureType(error: error)
-    let breeds = TestsSeeds.breedSeedsLoading
+    let breeds = TestsSeeds.breedSeeds
     let (store, _) = makeSUT {
       $0.breedAPIService.fetchBreeds = { _, _ in throw error }
     }
@@ -97,7 +97,7 @@ final class BreedSearchFeatureTests: XCTestCase {
   }
 
   func testPageLoaded_StoresBreeds() async {
-    let breeds = TestsSeeds.breedSeedsLoading
+    let breeds = TestsSeeds.breedSeeds
     let storedBreeds = LockIsolated<[CatBreed]>([])
     let (store, _) = makeSUT {
       $0.breedStorageService.saveBreeds = { breeds in storedBreeds.setValue(breeds) }
@@ -118,69 +118,10 @@ final class BreedSearchFeatureTests: XCTestCase {
     XCTAssertEqual(storedBreeds.value, breeds)
   }
 
-  func testPageLoaded_LoadsImages() async {
-    let breed = CatBreed(id: "1", name: "Bengal", image: .loading)
-    let data = Data([0x01, 0x02, 0x03])
-    let (store, _) = makeSUT {
-      $0.breedAPIService.fetchBreeds = { _, _ in [breed] }
-      $0.imageService.loadImage = { imageId in .local(imageId, data) }
-    }
-
-    await store.send(.view(.onAppear)) {
-      $0.pagination.isLoading = true
-    }
-
-    await store.receive(.internal(.pageLoaded([breed]))) {
-      $0.pagination.isLoading = false
-      $0.pagination.page = 1
-      $0.breeds = [breed]
-    }
-
-    await store.receive(.internal(.imageLoaded(breedId: "1", .local("1", data)))) {
-      $0.breeds[0].image = .local("1", data)
-    }
-
-    await store.finish()
-  }
-
-  func testPageLoaded_BreedWithoutImage_UsesDefaultAvatar() async {
-    let breed = CatBreed(
-      id: "1",
-      name: "Bengal",
-      countryCode: nil,
-      origin: nil,
-      description: nil,
-      lifespan: "",
-      temperament: "",
-      isFavorite: false,
-      referenceImageId: nil,
-      image: .loading
-    )
-    let (store, _) = makeSUT {
-      $0.breedAPIService.fetchBreeds = { _, _ in [breed] }
-    }
-
-    await store.send(.view(.onAppear)) {
-      $0.pagination.isLoading = true
-    }
-
-    await store.receive(.internal(.pageLoaded([breed]))) {
-      $0.pagination.isLoading = false
-      $0.pagination.page = 1
-      $0.breeds = [breed]
-    }
-
-    await store.receive(.internal(.imageLoaded(breedId: "1", .assets(.defaultBreedAvatar)))) {
-      $0.breeds[0].image = .assets(.defaultBreedAvatar)
-    }
-
-    await store.finish()
-  }
-
   func testReload_SearchQueryIsEmpty() async {
-    let breeds = TestsSeeds.breedSeedsLoading
+    let breeds = TestsSeeds.breedSeeds
     let (store, _) = makeSUT(
-      breeds: TestsSeeds.breedSeedsRemote,
+      breeds: TestsSeeds.breedSeeds,
       pagination: BreedSearchFeature.Pagination(page: 3, hasMorePages: false)
     )
 
@@ -199,8 +140,8 @@ final class BreedSearchFeatureTests: XCTestCase {
   }
 
   func testReload_SearchQueryHasValue() async {
-    let siamese = TestsSeeds.breedSeedsLoading[1]
-    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote, searchQuery: "siam")
+    let siamese = TestsSeeds.breedSeeds[1]
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds, searchQuery: "siam")
 
     await store.send(.view(.reload)) {
       $0.breeds = []
@@ -218,7 +159,7 @@ final class BreedSearchFeatureTests: XCTestCase {
   func testSearch_RemoteFailure_FallsBackToStoredBreeds() async {
     let error = HttpError.networkUnavailable
     let failure = FailureType(error: error)
-    let bengal = TestsSeeds.breedSeedsLoading[0]
+    let bengal = TestsSeeds.breedSeeds[0]
     let (store, _) = makeSUT(searchQuery: "beng") {
       $0.breedAPIService.searchBreeds = { _ in throw error }
     }
@@ -240,30 +181,30 @@ final class BreedSearchFeatureTests: XCTestCase {
   }
 
   func testBreedAppeared_WithMatchingId() async {
-    let breed = CatBreed(id: "0", name: "Persian", image: .remote("0", "0"))
+    let breed = CatBreed(id: "0", name: "Persian")
     let (store, _) = makeSUT(breeds: [breed])
 
     await store.send(.view(.breedAppeared(id: "0"))) {
       $0.pagination.isLoading = true
     }
 
-    await store.receive(.internal(.pageLoaded(TestsSeeds.breedSeedsLoading))) {
+    await store.receive(.internal(.pageLoaded(TestsSeeds.breedSeeds))) {
       $0.pagination.isLoading = false
       $0.pagination.page = 1
-      $0.breeds = [breed] + TestsSeeds.breedSeedsLoading
+      $0.breeds = [breed] + TestsSeeds.breedSeeds
     }
 
     await store.finish()
   }
 
   func testBreedAppeared_WithNonMatchingId() async {
-    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsLoading)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds)
 
     await store.send(.view(.breedAppeared(id: "1")))
   }
 
   func testFavoriteTapped_UpdatesBreedAndNotifiesParent() async {
-    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds)
 
     await store.send(.view(.favoriteTapped(id: "1", isFavorite: true))) {
       $0.breeds[0].isFavorite = true
@@ -275,7 +216,7 @@ final class BreedSearchFeatureTests: XCTestCase {
   }
 
   func testBreedTapped_PushesDetails() async {
-    let breeds = TestsSeeds.breedSeedsRemote
+    let breeds = TestsSeeds.breedSeeds
     let (store, _) = makeSUT(breeds: breeds)
 
     await store.send(.view(.breedTapped(id: breeds[0].id))) {
@@ -284,15 +225,15 @@ final class BreedSearchFeatureTests: XCTestCase {
   }
 
   func testBreedTapped_WithNonMatchingId() async {
-    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds)
 
     await store.send(.view(.breedTapped(id: "missing")))
   }
 
   func testSearchQueryBinding_EmptyQuery() async {
-    let breeds = TestsSeeds.breedSeedsLoading
+    let breeds = TestsSeeds.breedSeeds
     let (store, clock) = makeSUT(
-      breeds: TestsSeeds.breedSeedsRemote,
+      breeds: TestsSeeds.breedSeeds,
       searchQuery: "some query"
     )
 
@@ -336,12 +277,11 @@ extension BreedSearchFeatureTests {
       BreedSearchFeature()
     } withDependencies: {
       $0.continuousClock = clock
-      $0.breedAPIService.fetchBreeds = { _, _ in TestsSeeds.breedSeedsLoading }
-      $0.breedAPIService.searchBreeds = { query in TestsSeeds.breedSeedsLoading.matching(query) }
-      $0.breedStorageService.fetchBreeds = { _, _ in TestsSeeds.breedSeedsLoading }
-      $0.breedStorageService.searchBreeds = { query in TestsSeeds.breedSeedsLoading.matching(query) }
+      $0.breedAPIService.fetchBreeds = { _, _ in TestsSeeds.breedSeeds }
+      $0.breedAPIService.searchBreeds = { query in TestsSeeds.breedSeeds.matching(query) }
+      $0.breedStorageService.fetchBreeds = { _, _ in TestsSeeds.breedSeeds }
+      $0.breedStorageService.searchBreeds = { query in TestsSeeds.breedSeeds.matching(query) }
       $0.breedStorageService.saveBreeds = { _ in }
-      $0.imageService.loadImage = { _ in throw HttpError.unknown }
 
       dependencies(&$0)
     }

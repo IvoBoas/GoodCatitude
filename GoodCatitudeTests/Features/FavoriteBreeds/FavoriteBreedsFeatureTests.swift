@@ -12,7 +12,7 @@ import XCTest
 @MainActor
 final class FavoriteBreedsFeatureTests: XCTestCase {
   func testOnAppear_WhenHasBreeds() async {
-    let store = makeSUT(favoriteBreeds: TestsSeeds.breedSeedsRemote)
+    let store = makeSUT(favoriteBreeds: TestsSeeds.breedSeeds)
 
     await store.send(.view(.onAppear))
   }
@@ -24,7 +24,7 @@ final class FavoriteBreedsFeatureTests: XCTestCase {
   }
 
   func testOnAppear_WhenBreedsEmpty() async {
-    let breeds = TestsSeeds.breedSeedsRemote
+    let breeds = TestsSeeds.breedSeeds
     let store = makeSUT(fetchedFavoriteBreeds: breeds)
 
     await store.send(.view(.onAppear)) {
@@ -41,34 +41,9 @@ final class FavoriteBreedsFeatureTests: XCTestCase {
     await store.finish()
   }
 
-  func testReloadFavorites_LoadsImages() async {
-    let breed = CatBreed(id: "1", name: "Bengal", isFavorite: true, image: .loading)
-    let data = Data([0x01, 0x02, 0x03])
-    let store = makeSUT(fetchedFavoriteBreeds: [breed]) {
-      $0.imageService.loadImage = { imageId in .local(imageId, data) }
-    }
-
-    await store.send(.view(.reload)) {
-      $0.isLoading = true
-    }
-
-    await store.receive(.internal(.favoritesLoaded([breed]))) {
-      $0.isLoading = false
-      $0.breeds = [breed]
-    }
-
-    await store.receive(.delegate(.didUpdateFavorites([breed])))
-
-    await store.receive(.internal(.imageLoaded(breedId: "1", .local("1", data)))) {
-      $0.breeds[0].image = .local("1", data)
-    }
-
-    await store.finish()
-  }
-
   func testToggleFavorite_AddedFavorite() async {
-    let favorite = CatBreed(id: "1", name: "Bengal", isFavorite: true, image: .loading)
-    let new = CatBreed(id: "2", name: "Siamese", isFavorite: true, image: .loading)
+    let favorite = CatBreed(id: "1", name: "Bengal", isFavorite: true)
+    let new = CatBreed(id: "2", name: "Siamese", isFavorite: true)
     let updatedFavorite = LockIsolated<(String, Bool)?>(nil)
     let store = makeSUT(favoriteBreeds: [favorite], fetchedFavoriteBreeds: [favorite, new]) {
       $0.breedStorageService.setFavorite = { id, isFavorite in updatedFavorite.setValue((id, isFavorite)) }
@@ -92,8 +67,8 @@ final class FavoriteBreedsFeatureTests: XCTestCase {
   }
 
   func testToggleFavorite_RemovedFavorite() async {
-    let favorite = CatBreed(id: "1", name: "Bengal", isFavorite: true, image: .loading)
-    let removed = CatBreed(id: "2", name: "Siamese", isFavorite: true, image: .loading)
+    let favorite = CatBreed(id: "1", name: "Bengal", isFavorite: true)
+    let removed = CatBreed(id: "2", name: "Siamese", isFavorite: true)
     let store = makeSUT(favoriteBreeds: [favorite, removed], fetchedFavoriteBreeds: [favorite])
 
     await store.send(.view(.favoriteTapped(id: "2", isFavorite: false)))
@@ -108,7 +83,7 @@ final class FavoriteBreedsFeatureTests: XCTestCase {
   }
 
   func testBreedTapped_PushesDetails() async {
-    let breeds = TestsSeeds.breedSeedsRemote
+    let breeds = TestsSeeds.breedSeeds
     let store = makeSUT(favoriteBreeds: breeds)
 
     await store.send(.view(.breedTapped(id: breeds[0].id))) {
@@ -117,7 +92,7 @@ final class FavoriteBreedsFeatureTests: XCTestCase {
   }
 
   func testBreedTapped_WithNonMatchingId() async {
-    let store = makeSUT(favoriteBreeds: TestsSeeds.breedSeedsRemote)
+    let store = makeSUT(favoriteBreeds: TestsSeeds.breedSeeds)
 
     await store.send(.view(.breedTapped(id: "missing")))
   }
@@ -127,7 +102,7 @@ extension FavoriteBreedsFeatureTests {
   private func makeSUT(
     favoriteBreeds: [CatBreed] = [],
     isLoading: Bool = false,
-    fetchedFavoriteBreeds: [CatBreed] = TestsSeeds.breedSeedsRemote,
+    fetchedFavoriteBreeds: [CatBreed] = TestsSeeds.breedSeeds,
     dependencies: (inout DependencyValues) -> Void = { _ in }
   ) -> TestStoreOf<FavoriteBreedsFeature> {
     TestStore(
@@ -140,7 +115,6 @@ extension FavoriteBreedsFeatureTests {
     } withDependencies: {
       $0.breedStorageService.fetchFavorites = { fetchedFavoriteBreeds }
       $0.breedStorageService.setFavorite = { _, _ in }
-      $0.imageService.loadImage = { _ in throw HttpError.unknown }
 
       dependencies(&$0)
     }

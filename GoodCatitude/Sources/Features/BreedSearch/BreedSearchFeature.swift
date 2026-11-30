@@ -12,7 +12,6 @@ import Foundation
 struct BreedSearchFeature {
   @Dependency(\.breedAPIService) var breedAPIService
   @Dependency(\.breedStorageService) var breedStorageService
-  @Dependency(\.imageService) var imageService
   @Dependency(\.continuousClock) var clock
 
   @ObservableState
@@ -65,7 +64,6 @@ struct BreedSearchFeature {
       case pageFailed(FailureType)
       case searchLoaded([CatBreed])
       case searchFailed(query: String, FailureType)
-      case imageLoaded(breedId: String, ImageSource)
     }
 
     enum DelegateAction: Equatable {
@@ -167,10 +165,7 @@ private extension BreedSearchFeature {
         !state.breeds.contains { $0.id == newBreed.id }
       }
 
-      return .merge(
-        fetchImages(for: breeds),
-        storeBreeds(breeds)
-      )
+      return storeBreeds(breeds)
 
     case let .pageFailed(failure):
       state.alert = .failure(message: failure.message)
@@ -183,22 +178,12 @@ private extension BreedSearchFeature {
       state.isSearching = false
       state.breeds = breeds
 
-      return .merge(
-        fetchImages(for: breeds),
-        storeBreeds(breeds)
-      )
+      return storeBreeds(breeds)
 
     case let .searchFailed(query, failure):
       state.alert = .failure(message: failure.message)
 
       return searchStoredBreeds(query: query)
-
-    case let .imageLoaded(breedId, source):
-      if let index = state.breeds.firstIndex(where: { $0.id == breedId }) {
-        state.breeds[index].image = source
-      }
-
-      return .none
     }
   }
 
@@ -308,20 +293,6 @@ private extension BreedSearchFeature {
     .run { _ in
       try? await breedStorageService.saveBreeds(breeds)
     }
-  }
-
-  func fetchImages(for breeds: [CatBreed]) -> EffectOf<Self> {
-    .merge(
-      breeds.map { breed -> EffectOf<Self> in
-        .run(priority: .background) { send in
-          guard let source = await imageService.imageSource(for: breed) else {
-            return
-          }
-
-          await send(.internal(.imageLoaded(breedId: breed.id, source)))
-        }
-      }
-    )
   }
 }
 

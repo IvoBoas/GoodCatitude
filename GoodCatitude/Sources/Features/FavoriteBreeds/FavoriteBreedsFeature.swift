@@ -11,7 +11,6 @@ import Foundation
 @Reducer
 struct FavoriteBreedsFeature {
   @Dependency(\.breedStorageService) var breedStorageService
-  @Dependency(\.imageService) var imageService
 
   @ObservableState
   struct State: Equatable {
@@ -30,7 +29,6 @@ struct FavoriteBreedsFeature {
 
     enum InternalAction: Equatable {
       case favoritesLoaded([CatBreed])
-      case imageLoaded(breedId: String, ImageSource)
     }
 
     enum DelegateAction: Equatable {
@@ -103,17 +101,7 @@ private extension FavoriteBreedsFeature {
       state.isLoading = false
       state.breeds = favorites.sorted { $0.name < $1.name }
 
-      return .merge(
-        .send(.delegate(.didUpdateFavorites(state.breeds))),
-        fetchImages(for: state.breeds)
-      )
-
-    case let .imageLoaded(breedId, source):
-      if let index = state.breeds.firstIndex(where: { $0.id == breedId }) {
-        state.breeds[index].image = source
-      }
-
-      return .none
+      return .send(.delegate(.didUpdateFavorites(state.breeds)))
     }
   }
 
@@ -151,19 +139,5 @@ private extension FavoriteBreedsFeature {
       }
     }
     .cancellable(id: CancelID.updateFavorite, cancelInFlight: true)
-  }
-
-  func fetchImages(for breeds: [CatBreed]) -> EffectOf<Self> {
-    .merge(
-      breeds.map { breed -> EffectOf<Self> in
-        .run(priority: .background) { send in
-          guard let source = await imageService.imageSource(for: breed) else {
-            return
-          }
-
-          await send(.internal(.imageLoaded(breedId: breed.id, source)))
-        }
-      }
-    )
   }
 }

@@ -10,8 +10,9 @@ import ComposableArchitecture
 
 struct ImageStorageManager {
   private static let directory: URL = {
-    let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
-    return paths[0].appendingPathComponent("Breeds")
+    let directory = URL.applicationSupportDirectory.appending(path: "Breeds", directoryHint: .isDirectory)
+    migrateLegacyDirectory(to: directory)
+    return directory
   }()
 
   static func saveImage(
@@ -56,8 +57,30 @@ extension ImageStorageManager {
   }
 
   private static func ensureDirectoryExists() {
-    if !FileManager.default.fileExists(atPath: directory.path) {
-      try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    guard !FileManager.default.fileExists(atPath: directory.path) else { return }
+
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    excludeFromBackup(directory)
+  }
+
+  private static func migrateLegacyDirectory(to directory: URL) {
+    let fileManager = FileManager.default
+    let legacyDirectory = URL.documentsDirectory.appending(path: "Breeds", directoryHint: .isDirectory)
+
+    guard fileManager.fileExists(atPath: legacyDirectory.path),
+          !fileManager.fileExists(atPath: directory.path) else {
+      return
     }
+
+    try? fileManager.createDirectory(at: directory.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? fileManager.moveItem(at: legacyDirectory, to: directory)
+    excludeFromBackup(directory)
+  }
+
+  private static func excludeFromBackup(_ url: URL) {
+    var url = url
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? url.setResourceValues(values)
   }
 }
