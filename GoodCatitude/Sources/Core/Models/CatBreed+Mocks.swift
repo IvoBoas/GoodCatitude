@@ -21,7 +21,7 @@ extension Array where Element == CatBreed {
         description: nil,
         lifespan: "lifespan",
         temperament: "temperament",
-        isFavourite: Bool.random(),
+        isFavorite: Bool.random(),
         referenceImageId: "0XYvRd7oD",
         image: .loading
       )
@@ -32,7 +32,7 @@ extension Array where Element == CatBreed {
     mocks(page: 0, limit: 10).filter { $0.name.lowercased().contains(query.lowercased()) }
   }
 
-  static var favouriteMocks: Self {
+  static var favoriteMocks: Self {
     (1...3).map { index in
       CatBreed(
         id: "\(index)",
@@ -42,7 +42,7 @@ extension Array where Element == CatBreed {
         description: "Elegant and graceful, the Siamese cat is one of the oldest and most recognizable Asian breeds.",
         lifespan: "15",
         temperament: "Affectionate, Social, Intelligent, Playful, Active",
-        isFavourite: true,
+        isFavorite: true,
         referenceImageId: "1",
         image: .assets(.breed)
       )

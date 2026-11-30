@@ -13,9 +13,9 @@ import Foundation
 struct BreedStorageService: Sendable {
   var fetchBreeds: @Sendable (_ page: Int, _ limit: Int) async -> [CatBreed] = { _, _ in [] }
   var searchBreeds: @Sendable (_ query: String) async -> [CatBreed] = { _ in [] }
-  var fetchFavourites: @Sendable () async -> [CatBreed] = { [] }
+  var fetchFavorites: @Sendable () async -> [CatBreed] = { [] }
   var saveBreeds: @Sendable (_ breeds: [CatBreed]) async throws -> Void
-  var setFavourite: @Sendable (_ id: String, _ isFavourite: Bool) async throws -> Void
+  var setFavorite: @Sendable (_ id: String, _ isFavorite: Bool) async throws -> Void
 }
 
 extension DependencyValues {
@@ -38,9 +38,9 @@ extension BreedStorageService: DependencyKey {
         crud.searchCatBreed(query: query, moc: context)
       }
     },
-    fetchFavourites: {
+    fetchFavorites: {
       await Self.read { crud, context in
-        crud.getFavouriteBreeds(moc: context)
+        crud.getFavoriteBreeds(moc: context)
       }
     },
     saveBreeds: { breeds in
@@ -60,9 +60,9 @@ extension BreedStorageService: DependencyKey {
         }
       }
     },
-    setFavourite: { id, isFavourite in
+    setFavorite: { id, isFavorite in
       try await Self.write { crud, context in
-        crud.getCatBreed(id, moc: context)?.isFavourite = isFavourite
+        crud.getCatBreed(id, moc: context)?.isFavorite = isFavorite
       }
     }
   )
@@ -100,9 +100,9 @@ extension BreedStorageService {
   static let previewValue = Self(
     fetchBreeds: { page, limit in .mocks(page: page, limit: limit) },
     searchBreeds: { query in .mocks(matching: query) },
-    fetchFavourites: { .favouriteMocks },
+    fetchFavorites: { .favoriteMocks },
     saveBreeds: { _ in },
-    setFavourite: { _, _ in }
+    setFavorite: { _, _ in }
   )
 }
 #endif
@@ -117,7 +117,7 @@ private extension CatBreed {
       description: entity.breedDescription,
       lifespan: entity.lifespan,
       temperament: entity.temperament,
-      isFavourite: entity.isFavourite,
+      isFavorite: entity.isFavorite,
       referenceImageId: entity.imageId,
       image: .loading
     )

@@ -1,5 +1,5 @@
 //
-//  FavouriteBreedsFeature.swift
+//  FavoriteBreedsFeature.swift
 //  GoodCatitude
 //
 //  Created by Ivo Vilas Boas  on 16/12/2024.
@@ -9,7 +9,7 @@ import ComposableArchitecture
 import Foundation
 
 @Reducer
-struct FavouriteBreedsFeature {
+struct FavoriteBreedsFeature {
   @Dependency(\.breedStorageService) var breedStorageService
   @Dependency(\.imageService) var imageService
 
@@ -24,16 +24,16 @@ struct FavouriteBreedsFeature {
     enum ViewAction: Equatable {
       case onAppear
       case reload
-      case favouriteTapped(id: String, isFavourite: Bool)
+      case favoriteTapped(id: String, isFavorite: Bool)
     }
 
     enum InternalAction: Equatable {
-      case favouritesLoaded([CatBreed])
+      case favoritesLoaded([CatBreed])
       case imageLoaded(breedId: String, ImageSource)
     }
 
     enum DelegateAction: Equatable {
-      case didUpdateFavourites([CatBreed])
+      case didUpdateFavorites([CatBreed])
     }
 
     case view(ViewAction)
@@ -49,7 +49,7 @@ struct FavouriteBreedsFeature {
 
 	enum CancelID {
 		case reload
-		case updateFavourite
+		case updateFavorite
 	}
 
   var body: some ReducerOf<Self> {
@@ -65,11 +65,11 @@ struct FavouriteBreedsFeature {
   }
 }
 
-extension FavouriteBreedsFeature.Path.State: Equatable {}
-extension FavouriteBreedsFeature.Path.Action: Equatable {}
+extension FavoriteBreedsFeature.Path.State: Equatable {}
+extension FavoriteBreedsFeature.Path.Action: Equatable {}
 
 // MARK: Bodies
-private extension FavouriteBreedsFeature {
+private extension FavoriteBreedsFeature {
   func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
     switch action {
     case .onAppear:
@@ -77,24 +77,24 @@ private extension FavouriteBreedsFeature {
         return .none
       }
 
-      return reloadFavourites(state: &state)
+      return reloadFavorites(state: &state)
 
     case .reload:
-      return reloadFavourites(state: &state)
+      return reloadFavorites(state: &state)
 
-    case let .favouriteTapped(id, isFavourite):
-      return updateFavourite(id: id, isFavourite: isFavourite, state: &state)
+    case let .favoriteTapped(id, isFavorite):
+      return updateFavorite(id: id, isFavorite: isFavorite, state: &state)
     }
   }
 
   func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case let .favouritesLoaded(favourites):
+    case let .favoritesLoaded(favorites):
       state.isLoading = false
-      state.breeds = favourites.sorted { $0.name < $1.name }
+      state.breeds = favorites.sorted { $0.name < $1.name }
 
       return .merge(
-        .send(.delegate(.didUpdateFavourites(state.breeds))),
+        .send(.delegate(.didUpdateFavorites(state.breeds))),
         fetchImages(for: state.breeds)
       )
 
@@ -109,38 +109,38 @@ private extension FavouriteBreedsFeature {
 
   func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
     switch action {
-    case .element(_, .details(.delegate(.didUpdateFavourite))): reloadFavourites(state: &state)
+    case .element(_, .details(.delegate(.didUpdateFavorite))): reloadFavorites(state: &state)
     default: .none
     }
   }
 }
 
 // MARK: Effects
-private extension FavouriteBreedsFeature {
-  func reloadFavourites(state: inout State) -> EffectOf<Self> {
+private extension FavoriteBreedsFeature {
+  func reloadFavorites(state: inout State) -> EffectOf<Self> {
     state.isLoading = true
 
     return .run { send in
-      await send(.internal(.favouritesLoaded(await breedStorageService.fetchFavourites())))
+      await send(.internal(.favoritesLoaded(await breedStorageService.fetchFavorites())))
     }
     .cancellable(id: CancelID.reload, cancelInFlight: true)
   }
 
-  func updateFavourite(id: String, isFavourite: Bool, state: inout State) -> EffectOf<Self> {
-    if isFavourite {
+  func updateFavorite(id: String, isFavorite: Bool, state: inout State) -> EffectOf<Self> {
+    if isFavorite {
       state.isLoading = true
     }
 
     return .run { [breeds = state.breeds] send in
-      try? await breedStorageService.setFavourite(id: id, isFavourite: isFavourite)
+      try? await breedStorageService.setFavorite(id: id, isFavorite: isFavorite)
 
-      if isFavourite {
-        await send(.internal(.favouritesLoaded(await breedStorageService.fetchFavourites())))
+      if isFavorite {
+        await send(.internal(.favoritesLoaded(await breedStorageService.fetchFavorites())))
       } else {
-        await send(.internal(.favouritesLoaded(breeds.filter { $0.id != id })))
+        await send(.internal(.favoritesLoaded(breeds.filter { $0.id != id })))
       }
     }
-    .cancellable(id: CancelID.updateFavourite, cancelInFlight: true)
+    .cancellable(id: CancelID.updateFavorite, cancelInFlight: true)
   }
 
   func fetchImages(for breeds: [CatBreed]) -> EffectOf<Self> {

@@ -55,7 +55,7 @@ struct BreedSearchFeature {
       case onAppear
       case reload
       case breedAppeared(id: String)
-      case favouriteTapped(id: String, isFavourite: Bool)
+      case favoriteTapped(id: String, isFavorite: Bool)
     }
 
     enum InternalAction: Equatable {
@@ -68,8 +68,8 @@ struct BreedSearchFeature {
     }
 
     enum DelegateAction: Equatable {
-      case didToggleFavourite(id: String, isFavourite: Bool)
-      case didUpdateFavourite
+      case didToggleFavorite(id: String, isFavorite: Bool)
+      case didUpdateFavorite
     }
 
     enum AlertAction: Equatable {}
@@ -138,12 +138,12 @@ private extension BreedSearchFeature {
 
       return fetchNextPage(state: &state)
 
-    case let .favouriteTapped(id, isFavourite):
+    case let .favoriteTapped(id, isFavorite):
       if let index = state.breeds.firstIndex(where: { $0.id == id }) {
-        state.breeds[index].isFavourite = isFavourite
+        state.breeds[index].isFavorite = isFavorite
       }
 
-      return .send(.delegate(.didToggleFavourite(id: id, isFavourite: isFavourite)))
+      return .send(.delegate(.didToggleFavorite(id: id, isFavorite: isFavorite)))
     }
   }
 
@@ -203,16 +203,16 @@ private extension BreedSearchFeature {
 
   func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
     switch action {
-    case let .element(id, .details(.delegate(.didUpdateFavourite))):
+    case let .element(id, .details(.delegate(.didUpdateFavorite))):
       guard case let .details(details) = state.path[id: id] else {
         return .none
       }
 
       if let index = state.breeds.firstIndex(where: { $0.id == details.breed.id }) {
-        state.breeds[index].isFavourite = details.breed.isFavourite
+        state.breeds[index].isFavorite = details.breed.isFavorite
       }
 
-      return .send(.delegate(.didUpdateFavourite))
+      return .send(.delegate(.didUpdateFavorite))
 
     default:
       return .none

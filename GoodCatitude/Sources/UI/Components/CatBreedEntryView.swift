@@ -119,7 +119,7 @@ private extension Int {
       description: nil,
       lifespan: "15",
       temperament: "",
-      isFavourite: true,
+      isFavorite: true,
       referenceImageId: "1",
       image: .assets(.breed)
     ),

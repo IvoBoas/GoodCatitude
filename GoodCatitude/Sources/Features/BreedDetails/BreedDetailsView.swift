@@ -32,10 +32,7 @@ struct BreedDetailsView: View {
 							.font(.title3)
 							.foregroundStyle(.black)
 
-						if let origin = countryOriginValue(
-							origin: store.breed.origin,
-							countryCode: store.breed.countryCode
-						) {
+						if let origin = countryOriginValue(for: store.breed) {
 							Text("Origin: \(origin)")
 								.font(.footnote)
 								.foregroundStyle(.black)
@@ -48,11 +45,11 @@ struct BreedDetailsView: View {
 
 					Spacer()
 
-					Button { send(.favouriteTapped) } label: {
-						Image(systemName: store.breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
+					Button { send(.favoriteTapped) } label: {
+						Image(systemName: store.breed.isFavorite ? .favoriteIcon : .notFavoriteIcon)
 							.resizable()
 							.scaledToFit()
-							.frame(width: .favouriteIconSize, height: .favouriteIconSize)
+							.frame(width: .favoriteIconSize, height: .favoriteIconSize)
 							.foregroundStyle(.red)
 					}
 				}
@@ -145,36 +142,15 @@ struct BreedDetailsView: View {
 }
 
 private extension BreedDetailsView {
-  func countryOriginValue(
-    origin: String?,
-    countryCode: String?
-  ) -> String? {
-    guard let origin else { return nil }
+  func countryOriginValue(for breed: CatBreed) -> String? {
+    guard let origin = breed.origin else { return nil }
     var value = origin
 
-    if let flag = flagEmoji(countryCode) {
+    if let flag = breed.flagEmoji {
       value += " \(flag)"
     }
 
     return value
-  }
-
-  func flagEmoji(_ countryCode: String?) -> String? {
-    guard let countryCode else { return nil }
-
-    var emoji = ""
-
-    for scalar in countryCode.uppercased().unicodeScalars {
-      if let flagScalar = UnicodeScalar(scalar.value + .flagScalarBase) {
-        emoji.append(String(flagScalar))
-      }
-    }
-
-    if emoji.isEmpty {
-      return nil
-    } else {
-      return emoji
-    }
   }
 }
 
@@ -183,7 +159,7 @@ private extension CGFloat {
   static let cardBorderWidth: Self = 1
   static let cardShadowRadius: Self = 10
   static let contentOverlapOffset: Self = -40
-  static let favouriteIconSize: Self = 24
+  static let favoriteIconSize: Self = 24
 }
 
 private extension Double {
@@ -194,13 +170,9 @@ private extension Int {
   static let descriptionLineLimit: Self = 5
 }
 
-private extension UInt32 {
-  static let flagScalarBase: Self = 127397
-}
-
 private extension String {
-  static let favouriteIcon: Self = "heart.fill"
-  static let notFavouriteIcon: Self = "heart"
+  static let favoriteIcon: Self = "heart.fill"
+  static let notFavoriteIcon: Self = "heart"
   static let temperamentSeparator: Self = ", "
 }
 
@@ -215,7 +187,7 @@ private extension String {
     description: "Elegant and graceful, the Siamese cat is one of the oldest and most recognizable Asian breeds.",
     lifespan: "10 - 15",
     temperament: "Affectionate, Social, Intelligent, Playful, Active",
-    isFavourite: true,
+    isFavorite: true,
     referenceImageId: "1",
     image: .assets(.breed)
   )

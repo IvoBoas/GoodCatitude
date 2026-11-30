@@ -19,11 +19,11 @@ struct BreedDetailsFeature {
 
   enum Action: ViewAction, Equatable {
     enum ViewAction: Equatable {
-      case favouriteTapped
+      case favoriteTapped
     }
 
     enum DelegateAction: Equatable {
-      case didUpdateFavourite
+      case didUpdateFavorite
       case didFail(FailureType)
     }
 
@@ -32,7 +32,7 @@ struct BreedDetailsFeature {
   }
 
 	enum CancelID {
-		case updateFavourite
+		case updateFavorite
 	}
 
   var body: some ReducerOf<Self> {
@@ -49,24 +49,24 @@ struct BreedDetailsFeature {
 private extension BreedDetailsFeature {
   func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case .favouriteTapped:
-      state.breed.isFavourite.toggle()
+    case .favoriteTapped:
+      state.breed.isFavorite.toggle()
 
-      return updateFavourite(id: state.breed.id, isFavourite: state.breed.isFavourite)
+      return updateFavorite(id: state.breed.id, isFavorite: state.breed.isFavorite)
     }
   }
 }
 
 // MARK: Effects
 private extension BreedDetailsFeature {
-  func updateFavourite(id: String, isFavourite: Bool) -> EffectOf<Self> {
+  func updateFavorite(id: String, isFavorite: Bool) -> EffectOf<Self> {
     .run { send in
-      try await breedStorageService.setFavourite(id: id, isFavourite: isFavourite)
+      try await breedStorageService.setFavorite(id: id, isFavorite: isFavorite)
 
-      await send(.delegate(.didUpdateFavourite))
+      await send(.delegate(.didUpdateFavorite))
     } catch: { error, send in
       await send(.delegate(.didFail(FailureType(error: error))))
     }
-    .cancellable(id: CancelID.updateFavourite, cancelInFlight: true)
+    .cancellable(id: CancelID.updateFavorite, cancelInFlight: true)
   }
 }

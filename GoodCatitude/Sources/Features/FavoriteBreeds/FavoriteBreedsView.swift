@@ -1,5 +1,5 @@
 //
-//  FavouriteBreedsView.swift
+//  FavoriteBreedsView.swift
 //  GoodCatitude
 //
 //  Created by Ivo Vilas Boas  on 16/12/2024.
@@ -8,9 +8,9 @@
 import ComposableArchitecture
 import SwiftUI
 
-@ViewAction(for: FavouriteBreedsFeature.self)
-struct FavouriteBreedsView: View {
-	@Bindable var store: StoreOf<FavouriteBreedsFeature>
+@ViewAction(for: FavoriteBreedsFeature.self)
+struct FavoriteBreedsView: View {
+	@Bindable var store: StoreOf<FavoriteBreedsFeature>
 
 	private let gridColumns: [GridItem] = Array(
 		repeating: GridItem(.flexible(), spacing: .spacingM),
@@ -22,14 +22,14 @@ struct FavouriteBreedsView: View {
 			ScrollView {
 				LazyVGrid(columns: gridColumns, spacing: .spacingM) {
 					ForEach(store.breeds) { breed in
-						NavigationLink(state: FavouriteBreedsFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
+						NavigationLink(state: FavoriteBreedsFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
 							CatBreedEntryView(breed: breed, showLifespan: true)
 								.frame(maxHeight: .infinity, alignment: .top)
 								.overlay(alignment: .topTrailing) {
 									Button {
-										send(.favouriteTapped(id: breed.id, isFavourite: !breed.isFavourite))
+										send(.favoriteTapped(id: breed.id, isFavorite: !breed.isFavorite))
 									} label: {
-										Image(systemName: breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
+										Image(systemName: breed.isFavorite ? .favoriteIcon : .notFavoriteIcon)
 											.foregroundStyle(.red)
 											.padding(.spacingXS)
 									}
@@ -50,7 +50,7 @@ struct FavouriteBreedsView: View {
 			.scrollIndicators(.hidden)
 			.onAppear { send(.onAppear) }
 			.refreshable { send(.reload) }
-			.navigationTitle("Favourites")
+			.navigationTitle("Favorites")
 		} destination: { store in
 			switch store.case {
 			case let .details(store): BreedDetailsView(store: store)
@@ -65,16 +65,16 @@ private extension Int {
 }
 
 private extension String {
-	static let favouriteIcon: Self = "heart.fill"
-	static let notFavouriteIcon: Self = "heart"
+	static let favoriteIcon: Self = "heart.fill"
+	static let notFavoriteIcon: Self = "heart"
 }
 
 // MARK: - Preview
 #if DEBUG
 #Preview {
-	FavouriteBreedsView(
-		store: Store(initialState: FavouriteBreedsFeature.State()) {
-			FavouriteBreedsFeature()
+	FavoriteBreedsView(
+		store: Store(initialState: FavoriteBreedsFeature.State()) {
+			FavoriteBreedsFeature()
 		}
 	)
 }

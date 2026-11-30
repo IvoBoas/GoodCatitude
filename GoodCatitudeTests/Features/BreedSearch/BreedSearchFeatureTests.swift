@@ -152,7 +152,7 @@ final class BreedSearchFeatureTests: XCTestCase {
       description: nil,
       lifespan: "",
       temperament: "",
-      isFavourite: false,
+      isFavorite: false,
       referenceImageId: nil,
       image: .loading
     )
@@ -262,14 +262,14 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.send(.view(.breedAppeared(id: "1")))
   }
 
-  func testFavouriteTapped_UpdatesBreedAndNotifiesParent() async {
+  func testFavoriteTapped_UpdatesBreedAndNotifiesParent() async {
     let (store, _) = makeSUT(breeds: TestsSeeds.breedSeedsRemote)
 
-    await store.send(.view(.favouriteTapped(id: "1", isFavourite: true))) {
-      $0.breeds[0].isFavourite = true
+    await store.send(.view(.favoriteTapped(id: "1", isFavorite: true))) {
+      $0.breeds[0].isFavorite = true
     }
 
-    await store.receive(.delegate(.didToggleFavourite(id: "1", isFavourite: true)))
+    await store.receive(.delegate(.didToggleFavorite(id: "1", isFavorite: true)))
 
     await store.finish()
   }

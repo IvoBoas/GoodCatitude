@@ -11,24 +11,24 @@ import XCTest
 
 @MainActor
 final class BreedDetailsFeatureTests: XCTestCase {
-  func testFavouriteTapped_Success() async {
+  func testFavoriteTapped_Success() async {
     let store = makeSUT()
 
-    await store.send(.view(.favouriteTapped)) {
-      $0.breed.isFavourite = true
+    await store.send(.view(.favoriteTapped)) {
+      $0.breed.isFavorite = true
     }
 
-    await store.receive(.delegate(.didUpdateFavourite))
+    await store.receive(.delegate(.didUpdateFavorite))
   }
 
-  func testFavouriteTapped_Failure() async {
+  func testFavoriteTapped_Failure() async {
     let error = CrudError.saveChangesFailed
     let store = makeSUT {
-      $0.breedStorageService.setFavourite = { _, _ in throw error }
+      $0.breedStorageService.setFavorite = { _, _ in throw error }
     }
 
-    await store.send(.view(.favouriteTapped)) {
-      $0.breed.isFavourite = true
+    await store.send(.view(.favoriteTapped)) {
+      $0.breed.isFavorite = true
     }
 
     await store.receive(.delegate(.didFail(FailureType(error: error))))
@@ -44,7 +44,7 @@ extension BreedDetailsFeatureTests {
     ) {
       BreedDetailsFeature()
     } withDependencies: {
-      $0.breedStorageService.setFavourite = { _, _ in }
+      $0.breedStorageService.setFavorite = { _, _ in }
 
       dependencies(&$0)
     }

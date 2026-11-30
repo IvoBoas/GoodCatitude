@@ -21,12 +21,12 @@ final class CatBreedCrud {
 		return try? moc.fetch(fetchRequest).first as? CatBreedMO
 	}
 
-	func getFavouriteBreeds(
+	func getFavoriteBreeds(
 		moc: NSManagedObjectContext
 	) -> [CatBreedMO] {
 		let fetchRequest = NSFetchRequest<NSFetchRequestResult>(entityName: "CatBreed")
 
-		fetchRequest.predicate = NSPredicate(format: "isFavourite == YES")
+		fetchRequest.predicate = NSPredicate(format: "isFavorite == YES")
 
 		return (try? moc.fetch(fetchRequest) as? [CatBreedMO]) ?? []
 	}
@@ -77,7 +77,7 @@ final class CatBreedCrud {
 			lifespan: lifespan,
 			temperament: temperament,
 			imageId: imageId,
-			isFavourite: false,
+			isFavorite: false,
 			moc: moc
 		)
 	}

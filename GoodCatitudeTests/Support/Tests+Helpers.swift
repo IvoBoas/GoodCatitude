@@ -30,7 +30,7 @@ extension CatBreed {
   init(
     id: String,
     name: String,
-    isFavourite: Bool = false,
+    isFavorite: Bool = false,
     image: ImageSource
   ) {
     self.init(
@@ -41,7 +41,7 @@ extension CatBreed {
       description: nil,
       lifespan: "",
       temperament: "",
-      isFavourite: isFavourite,
+      isFavorite: isFavorite,
       referenceImageId: id,
       image: image
     )

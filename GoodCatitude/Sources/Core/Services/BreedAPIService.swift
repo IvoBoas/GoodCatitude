@@ -29,25 +29,25 @@ extension BreedAPIService: DependencyKey {
         endpoint: .breeds(page: page, limit: limit)
       ).get()
 
-      return await Self.markFavourites(responses)
+      return await Self.markFavorites(responses)
     },
     searchBreeds: { query in
       let responses: [CatBreedResponse] = try await HttpClient.getRequest(
         endpoint: .searchBreeds(query: query)
       ).get()
 
-      return await Self.markFavourites(responses)
+      return await Self.markFavorites(responses)
     }
   )
 
   static let testValue = Self()
 
-  private static func markFavourites(_ responses: [CatBreedResponse]) async -> [CatBreed] {
+  private static func markFavorites(_ responses: [CatBreedResponse]) async -> [CatBreed] {
     @Dependency(\.breedStorageService) var breedStorageService
 
-    let favouriteIds = Set(await breedStorageService.fetchFavourites().map(\.id))
+    let favoriteIds = Set(await breedStorageService.fetchFavorites().map(\.id))
 
-    return responses.map { CatBreed(from: $0, isFavourite: favouriteIds.contains($0.id)) }
+    return responses.map { CatBreed(from: $0, isFavorite: favoriteIds.contains($0.id)) }
   }
 }
 

@@ -29,7 +29,7 @@ struct BreedSearchView: View {
           LazyVGrid(columns: gridColumns, spacing: .spacingM) {
             ForEach(store.breeds) { breed in
               BreedItemView(breed: breed) {
-                send(.favouriteTapped(id: breed.id, isFavourite: !breed.isFavourite))
+                send(.favoriteTapped(id: breed.id, isFavorite: !breed.isFavorite))
               }
               .onAppear { send(.breedAppeared(id: breed.id)) }
             }
@@ -60,15 +60,15 @@ struct BreedSearchView: View {
 
 private struct BreedItemView: View {
   let breed: CatBreed
-  let onFavouriteTapped: () -> Void
+  let onFavoriteTapped: () -> Void
 
   var body: some View {
     NavigationLink(state: BreedSearchFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
       CatBreedEntryView(breed: breed, showLifespan: false)
         .frame(maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topTrailing) {
-          Button(action: onFavouriteTapped) {
-            Image(systemName: breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
+          Button(action: onFavoriteTapped) {
+            Image(systemName: breed.isFavorite ? .favoriteIcon : .notFavoriteIcon)
               .foregroundStyle(.red)
               .padding(.spacingXS)
           }
@@ -84,8 +84,8 @@ private extension Int {
 }
 
 private extension String {
-  static let favouriteIcon: Self = "heart.fill"
-  static let notFavouriteIcon: Self = "heart"
+  static let favoriteIcon: Self = "heart.fill"
+  static let notFavoriteIcon: Self = "heart"
 }
 
 // MARK: - Preview

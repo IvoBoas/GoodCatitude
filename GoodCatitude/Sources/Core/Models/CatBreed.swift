@@ -15,7 +15,7 @@ struct CatBreed: Equatable, Identifiable {
   let description: String?
   let lifespan: String
   let temperament: String
-  var isFavourite: Bool
+  var isFavorite: Bool
   let referenceImageId: String?
   var image: ImageSource
 
@@ -27,7 +27,7 @@ struct CatBreed: Equatable, Identifiable {
     description: String?,
     lifespan: String,
     temperament: String,
-    isFavourite: Bool,
+    isFavorite: Bool,
     referenceImageId: String?,
     image: ImageSource
   ) {
@@ -38,14 +38,14 @@ struct CatBreed: Equatable, Identifiable {
     self.description = description
     self.lifespan = lifespan
     self.temperament = temperament
-    self.isFavourite = isFavourite
+    self.isFavorite = isFavorite
     self.referenceImageId = referenceImageId
     self.image = image
   }
 
   init(
     from response: CatBreedResponse,
-    isFavourite: Bool
+    isFavorite: Bool
   ) {
     self.id = response.id
     self.name = response.name
@@ -54,7 +54,7 @@ struct CatBreed: Equatable, Identifiable {
     self.description = response.description
     self.temperament = response.temperament
     self.referenceImageId = response.referenceImageId
-    self.isFavourite = isFavourite
+    self.isFavorite = isFavorite
     self.image = .loading
     self.lifespan = response.lifespan
       .replacingOccurrences(of: " ", with: "")
@@ -62,6 +62,23 @@ struct CatBreed: Equatable, Identifiable {
       .last?
       .toString() ?? response.lifespan
   }
+}
+
+extension CatBreed {
+  var flagEmoji: String? {
+    guard let countryCode else { return nil }
+
+    let emoji = countryCode.uppercased().unicodeScalars
+      .compactMap { UnicodeScalar($0.value + .flagScalarBase) }
+      .map(String.init)
+      .joined()
+
+    return emoji.isEmpty ? nil : emoji
+  }
+}
+
+private extension UInt32 {
+  static let flagScalarBase: Self = 127397
 }
 
 extension String.SubSequence {

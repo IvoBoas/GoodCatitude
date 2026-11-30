@@ -16,7 +16,7 @@ class CatBreedMO: NSManagedObject {
   @NSManaged var breedDescription: String?
   @NSManaged var lifespan: String
   @NSManaged var temperament: String
-  @NSManaged var isFavourite: Bool
+  @NSManaged var isFavorite: Bool
   @NSManaged var imageId: String?
 
   convenience init?(
@@ -28,7 +28,7 @@ class CatBreedMO: NSManagedObject {
     lifespan: String,
     temperament: String,
     imageId: String?,
-    isFavourite: Bool,
+		isFavorite: Bool,
     moc: NSManagedObjectContext
   ) {
     guard let entity = NSEntityDescription.entity(forEntityName: "CatBreed", in: moc) else {
@@ -45,7 +45,7 @@ class CatBreedMO: NSManagedObject {
     self.lifespan = lifespan
     self.temperament = temperament
     self.imageId = imageId
-    self.isFavourite = isFavourite
+    self.isFavorite = isFavorite
   }
 }
 

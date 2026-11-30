@@ -25,7 +25,7 @@ struct AppView: View {
 	private func tabContent(for tab: AppFeature.Tab) -> some View {
 		switch tab {
 		case .breeds: BreedSearchView(store: store.scope(state: \.search, action: \.search))
-		case .favourites: FavouriteBreedsView(store: store.scope(state: \.favourites, action: \.favourites))
+		case .favorites: FavoriteBreedsView(store: store.scope(state: \.favorites, action: \.favorites))
 		}
 	}
 }
@@ -35,14 +35,14 @@ private extension AppFeature.Tab {
 	var title: String {
 		switch self {
 		case .breeds: "Breeds"
-		case .favourites: "Favourites"
+		case .favorites: "Favorites"
 		}
 	}
 
 	var icon: String {
 		switch self {
 		case .breeds: "cat"
-		case .favourites: "heart"
+		case .favorites: "heart"
 		}
 	}
 }

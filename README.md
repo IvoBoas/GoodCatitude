@@ -1,6 +1,6 @@
 # GoodCatitude
 
-A simple *SwiftUI* application that allows users to search for cat breeds, view their details, and mark their favourite breeds.
+A simple *SwiftUI* application that allows users to search for cat breeds, view their details, and mark their favorite breeds.
 
 
 ## Table of Contents
@@ -11,19 +11,19 @@ A simple *SwiftUI* application that allows users to search for cat breeds, view 
   - [Fetching breeds and avatars](#fetching-breeds-and-avatars)
   - [Searching breeds](#searching-breeds)
 - [Breed Details Feature](#breed-details-feature)
-- [Favourite Breeds Feature](#favourite-breeds-feature)
+- [Favorite Breeds Feature](#favorite-breeds-feature)
 
 
 ## Architecture
 - This application was built using *The Composable Architecture*.
 - It has one root feature called *AppFeature* responsible mainly for screen navigation.
-- This feature has three child features, one for each feature: [*BreedSearch*](#breed-search-feature), [*BreedDetails*](#breed-details-feature), [*FavouriteBreeds*](#favourite-breeds-feature).
+- This feature has three child features, one for each feature: [*BreedSearch*](#breed-search-feature), [*BreedDetails*](#breed-details-feature), [*FavoriteBreeds*](#favorite-breeds-feature).
 - Logic is split into specialized scopes to improve code maintainability and modularity.
   - e.g: *BreedSearchFeature* uses scopes responsible for fetching breeds, searching breeds, fetching images, and storing data locally.
 
 ## Screens
 - This application has three screens:
-  - Two screens are displayed in a tab view. These are the [Breed Search screen](#breed-search-feature) and [Favourite Breeds screen](#favourite-breeds-feature)
+  - Two screens are displayed in a tab view. These are the [Breed Search screen](#breed-search-feature) and [Favorite Breeds screen](#favorite-breeds-feature)
   - The application also has a [Breed Details screen](#breed-details-feature) shown whenever the user interacts with a breed entry on either of the previously mentioned screens.
 
 ## Breed Search Feature
@@ -66,18 +66,18 @@ A simple *SwiftUI* application that allows users to search for cat breeds, view 
   - Lifespan
   - Temperament
   - Description
-- In this screen the user is also able to mark the breed as favourite.
+- In this screen the user is also able to mark the breed as favorite.
 
 <p align="center">
 <img src="readme_resources/details_screen.PNG?raw=true" width="300">
 </p>
 
 
-## Favourite Breeds Feature
-- Breeds marked as favourites are shown to the user on a grid on the Favourite Breeds screen.
-- These breeds are stored locally with a flag `isFavourite` set to `true`.
-- Whenever the user toggles a breed favourite status the *AppFeature* will trigger a reload on this feature. This reload will fetch all favourite breeds from the local database.
+## Favorite Breeds Feature
+- Breeds marked as favorites are shown to the user on a grid on the Favorite Breeds screen.
+- These breeds are stored locally with a flag `isFavorite` set to `true`.
+- Whenever the user toggles a breed favorite status the *AppFeature* will trigger a reload on this feature. This reload will fetch all favorite breeds from the local database.
 
 <p align="center">
-<img src="readme_resources/favourite_breeds.PNG?raw=true" width="300">
+<img src="readme_resources/favorite_breeds.PNG?raw=true" width="300">
 </p>
