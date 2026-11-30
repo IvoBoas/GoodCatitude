@@ -69,13 +69,12 @@ extension BreedStorageService: DependencyKey {
 
   static let testValue = Self()
 
+  private static let crud = CatBreedCrud()
+
   private static func read(
     _ fetch: @escaping (CatBreedCrud, NSManagedObjectContext) -> [CatBreedMO]
   ) async -> [CatBreed] {
-    @Dependency(\.catBreedCrud) var crud
-    @Dependency(\.persistentContainer) var container
-
-    let context = container.viewContext
+    let context = PersistenceController.shared.container.viewContext
 
     return await context.perform {
       fetch(crud, context).map(CatBreed.init(entity:))
@@ -85,10 +84,7 @@ extension BreedStorageService: DependencyKey {
   private static func write(
     _ update: @escaping (CatBreedCrud, NSManagedObjectContext) -> Void
   ) async throws {
-    @Dependency(\.catBreedCrud) var crud
-    @Dependency(\.persistentContainer) var container
-
-    let context = container.newBackgroundContext()
+    let context = PersistenceController.shared.container.newBackgroundContext()
 
     try await context.perform {
       update(crud, context)

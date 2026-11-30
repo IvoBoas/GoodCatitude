@@ -5,13 +5,11 @@
 //  Created by Ivo Vilas Boas  on 12/12/2024.
 //
 
-import SwiftUI
 import ComposableArchitecture
+import SwiftUI
 
 @main
 struct GoodCatitudeApp: App {
-  let persistenceController = PersistenceController.shared
-
   var body: some Scene {
     WindowGroup {
       AppView(
@@ -19,7 +17,6 @@ struct GoodCatitudeApp: App {
           AppFeature()
         }
       )
-      .environment(\.managedObjectContext, persistenceController.container.viewContext)
     }
   }
 }

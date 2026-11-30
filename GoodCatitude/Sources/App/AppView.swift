@@ -55,6 +55,5 @@ private extension String {
 			AppFeature()
 		}
 	)
-	.environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }
 #endif
