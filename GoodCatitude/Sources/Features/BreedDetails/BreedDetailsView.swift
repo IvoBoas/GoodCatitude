@@ -11,146 +11,145 @@ import SwiftUI
 
 @ViewAction(for: BreedDetailsFeature.self)
 struct BreedDetailsView: View {
-  @Environment(\.colorScheme) var scheme
+	@Environment(\.colorScheme) var scheme
 
-  @Bindable var store: StoreOf<BreedDetailsFeature>
+	@Bindable var store: StoreOf<BreedDetailsFeature>
 
-  @State var offset: CGPoint = .zero
-  @State var subscriptionExpanded: Bool = false
+	@State var subscriptionExpanded: Bool = false
 
-  var body: some View {
-    PositionObservingScrollView(offset: $offset) {
-      makeImageView(source: store.breed.image)
-        .clipShape(RoundedRectangle(cornerRadius: .radiusL))
-        .offset(y: -max(offset.y, 0))
+	var body: some View {
+		ScrollView {
+			heroCard(source: store.breed.image)
+				.clipShape(.rect(cornerRadius: .radiusL))
+				.visualEffect { content, proxy in
+					content.offset(y: -max(proxy.frame(in: .scrollView).minY, 0))
+				}
 
-      VStack(spacing: .spacingM) {
-        HStack(spacing: 0) {
-          VStack(alignment: .leading, spacing: .spacingXS) {
-            Text(store.breed.name)
-              .font(.title3)
-              .foregroundStyle(.black)
+			VStack(spacing: .spacingM) {
+				HStack(spacing: 0) {
+					VStack(alignment: .leading, spacing: .spacingXS) {
+						Text(store.breed.name)
+							.font(.title3)
+							.foregroundStyle(.black)
 
-            if let origin = countryOriginValue(
-              origin: store.breed.origin,
-              countryCode: store.breed.countryCode
-            ) {
-              Text("Origin: \(origin)")
-                .font(.footnote)
-                .foregroundStyle(.black)
-            }
+						if let origin = countryOriginValue(
+							origin: store.breed.origin,
+							countryCode: store.breed.countryCode
+						) {
+							Text("Origin: \(origin)")
+								.font(.footnote)
+								.foregroundStyle(.black)
+						}
 
-            Text("Lifespan: \(store.breed.lifespan) years")
-              .font(.footnote)
-              .foregroundStyle(.black)
-          }
+						Text("Lifespan: \(store.breed.lifespan) years")
+							.font(.footnote)
+							.foregroundStyle(.black)
+					}
 
-          Spacer()
+					Spacer()
 
-          Button { send(.favouriteTapped) } label: {
-            Image(systemName: store.breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
-              .resizable()
-              .scaledToFit()
-              .frame(width: .favouriteIconSize, height: .favouriteIconSize)
-              .foregroundStyle(.red)
-          }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(vertical: .spacingS)
-        .padding(horizontal: .spacingM)
-        .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: .radiusM))
-        .overlay {
-          RoundedRectangle(cornerRadius: .radiusM)
-            .stroke(.gray, lineWidth: .cardBorderWidth)
-        }
-        .shadow(color: scheme.foregroundColor.opacity(.cardShadowOpacity), radius: .cardShadowRadius)
-        .padding(horizontal: .spacingL)
+					Button { send(.favouriteTapped) } label: {
+						Image(systemName: store.breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
+							.resizable()
+							.scaledToFit()
+							.frame(width: .favouriteIconSize, height: .favouriteIconSize)
+							.foregroundStyle(.red)
+					}
+				}
+				.frame(maxWidth: .infinity)
+				.padding(vertical: .spacingS)
+				.padding(horizontal: .spacingM)
+				.background(.white)
+				.clipShape(RoundedRectangle(cornerRadius: .radiusM))
+				.overlay {
+					RoundedRectangle(cornerRadius: .radiusM)
+						.stroke(.gray, lineWidth: .cardBorderWidth)
+				}
+				.shadow(color: scheme.foregroundColor.opacity(.cardShadowOpacity), radius: .cardShadowRadius)
+				.padding(horizontal: .spacingL)
 
-        ScrollView(.horizontal) {
-          HStack(spacing: .spacingM) {
-            ForEach(store.breed.temperament.split(separator: String.temperamentSeparator), id: \.self) { temperament in
-              Text(temperament)
-                .padding(vertical: .spacingS, horizontal: .spacingM)
-                .background(Color.brown)
-                .clipShape(RoundedRectangle(cornerRadius: .radiusM))
-            }
-          }
-          .padding(horizontal: .spacingL)
-        }
+				ScrollView(.horizontal) {
+					HStack(spacing: .spacingM) {
+						ForEach(store.breed.temperament.split(separator: String.temperamentSeparator), id: \.self) { temperament in
+							Text(temperament)
+								.padding(vertical: .spacingS, horizontal: .spacingM)
+								.background(Color.brown)
+								.clipShape(RoundedRectangle(cornerRadius: .radiusM))
+						}
+					}
+					.padding(horizontal: .spacingL)
+				}
 
-        if let description = store.breed.description {
-          VStack(alignment: .leading, spacing: .spacingS) {
-            Text("About")
-              .font(.headline)
+				if let description = store.breed.description {
+					VStack(alignment: .leading, spacing: .spacingS) {
+						Text("About")
+							.font(.headline)
 
-            ExpandableTextView(
-              text: description,
-              lineLimit: .descriptionLineLimit,
-              font: .callout,
-              foregroundColor: scheme.foregroundColor,
-              backgroundColor: scheme.backgroundColor,
-              isExpanded: $subscriptionExpanded
-            )
-          }
-          .padding(horizontal: .spacingL)
-        }
-      }
-      .padding(bottom: .spacingXXL)
-      .offset(y: .contentOverlapOffset)
-    }
-    .scrollIndicators(.hidden)
-    .toolbar(.hidden, for: .tabBar)
-    .toolbarBackground(.hidden, for: .navigationBar)
-    .ignoresSafeArea()
-  }
+						ExpandableTextView(
+							text: description,
+							lineLimit: .descriptionLineLimit,
+							font: .callout,
+							foregroundColor: scheme.foregroundColor,
+							backgroundColor: scheme.backgroundColor,
+							isExpanded: $subscriptionExpanded
+						)
+					}
+					.padding(horizontal: .spacingL)
+				}
+			}
+			.padding(bottom: .spacingXXL)
+			.offset(y: .contentOverlapOffset)
+		}
+		.scrollIndicators(.hidden)
+		.toolbar(.hidden, for: .tabBar)
+		.toolbarBackground(.hidden, for: .navigationBar)
+		.ignoresSafeArea()
+	}
 
-  @MainActor @ViewBuilder
-  func makeImageView(source: ImageSource) -> some View {
-    switch source {
-    case .loading:
-      makeProgressView()
+	@ViewBuilder
+	private func heroCard(source: ImageSource) -> some View {
+		switch source {
+		case .loading:
+			progressView
 
-    case .assets(let name):
-      Image(name)
-        .resizable()
-        .scaledToFill()
-        .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: .radiusS))
+		case let .assets(name):
+			Image(name)
+				.resizable()
+				.scaledToFill()
+				.clipped()
+				.clipShape(RoundedRectangle(cornerRadius: .radiusS))
 
-    case .local(_, let data):
-      Image(uiImage: UIImage(data: data) ?? UIImage())
-        .resizable()
-        .scaledToFill()
-        .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: .radiusS))
+		case let .local(_, data):
+			Image(uiImage: UIImage(data: data) ?? UIImage())
+				.resizable()
+				.scaledToFill()
+				.clipped()
+				.clipShape(RoundedRectangle(cornerRadius: .radiusS))
 
-    case .remote(_, let url):
-      KFImage(URL(string: url))
-        .placeholder { makeProgressView() }
-        .loadDiskFileSynchronously()
-        .cacheOriginalImage()
-        .resizable()
-        .scaledToFill()
-        .clipped()
-    }
-  }
+		case let .remote(_, url):
+			KFImage(URL(string: url))
+				.placeholder { progressView }
+				.loadDiskFileSynchronously()
+				.cacheOriginalImage()
+				.resizable()
+				.scaledToFill()
+				.clipped()
+		}
+	}
 
-  @ViewBuilder
-  private func makeProgressView() -> some View {
-    ProgressView()
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .aspectRatio(1, contentMode: .fit)
-  }
+	private var progressView: some View {
+		ProgressView()
+			.frame(maxWidth: .infinity, maxHeight: .infinity)
+			.aspectRatio(1, contentMode: .fit)
+	}
+}
 
-  private func countryOriginValue(
+private extension BreedDetailsView {
+  func countryOriginValue(
     origin: String?,
     countryCode: String?
   ) -> String? {
-    guard let origin else {
-      return nil
-    }
-
+    guard let origin else { return nil }
     var value = origin
 
     if let flag = flagEmoji(countryCode) {
@@ -160,10 +159,8 @@ struct BreedDetailsView: View {
     return value
   }
 
-  private func flagEmoji(_ countryCode: String?) -> String? {
-    guard let countryCode else {
-      return nil
-    }
+  func flagEmoji(_ countryCode: String?) -> String? {
+    guard let countryCode else { return nil }
 
     var emoji = ""
 
