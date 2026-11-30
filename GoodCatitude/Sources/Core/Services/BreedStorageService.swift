@@ -15,7 +15,7 @@ struct BreedStorageService: Sendable {
   var searchBreeds: @Sendable (_ query: String) async -> [CatBreed] = { _ in [] }
   var fetchFavorites: @Sendable () async -> [CatBreed] = { [] }
   var saveBreeds: @Sendable (_ breeds: [CatBreed]) async throws -> Void
-  var setFavorite: @Sendable (_ id: String, _ isFavorite: Bool) async throws -> Void
+  var setFavorite: @Sendable (_ breed: CatBreed, _ isFavorite: Bool) async throws -> Void
 }
 
 extension DependencyValues {
@@ -68,17 +68,17 @@ extension BreedStorageService: DependencyKey {
         throw error
       }
     },
-    setFavorite: { id, isFavorite in
+    setFavorite: { breed, isFavorite in
       @Dependency(\.logService) var logService
 
       do {
         try await Self.write { crud, context in
-          crud.getCatBreed(id, moc: context)?.isFavorite = isFavorite
+          crud.createOrUpdateCatBreed(breed, moc: context)?.isFavorite = isFavorite
         }
 
-        logService.info("Toggled favorite for breed \(id): isFavorite = \(isFavorite)", category: .database)
+        logService.info("Set favorite for breed \(breed.id): isFavorite = \(isFavorite)", category: .database)
       } catch {
-        logService.error("Failed to toggle favorite for breed \(id)", error: error, category: .database)
+        logService.error("Failed to set favorite for breed \(breed.id)", error: error, category: .database)
         throw error
       }
     }

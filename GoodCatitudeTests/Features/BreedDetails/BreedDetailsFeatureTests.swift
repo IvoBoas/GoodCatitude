@@ -11,27 +11,55 @@ import XCTest
 
 @MainActor
 final class BreedDetailsFeatureTests: XCTestCase {
-  func testFavoriteTapped_Success() async {
-    let store = makeSUT()
+  func testTask_TracksFavoriteStatusFromClient() async {
+    let breed = TestsSeeds.breedSeeds[0]
+    let (stream, continuation) = AsyncStream.makeStream(of: [CatBreed].self)
+    let store = makeSUT {
+      $0.favoritesClient.favorites = { stream }
+    }
 
-    await store.send(.view(.favoriteTapped)) {
+    let task = await store.send(.view(.task))
+
+    continuation.yield([CatBreed(id: breed.id, name: breed.name, isFavorite: true)])
+
+    await store.receive(.internal(.favoriteChanged(true))) {
       $0.breed.isFavorite = true
     }
 
-    await store.receive(.delegate(.didUpdateFavorite))
+    continuation.yield([])
+
+    await store.receive(.internal(.favoriteChanged(false))) {
+      $0.breed.isFavorite = false
+    }
+
+    await task.cancel()
   }
 
-  func testFavoriteTapped_Failure() async {
-    let error = CrudError.saveChangesFailed
+  func testFavoriteTapped_SetsFavoriteThroughClient() async {
+    let updatedFavorite = LockIsolated<(String, Bool)?>(nil)
     let store = makeSUT {
-      $0.breedStorageService.setFavorite = { _, _ in throw error }
+      $0.favoritesClient.setFavorite = { breed, isFavorite in updatedFavorite.setValue((breed.id, isFavorite)) }
     }
 
-    await store.send(.view(.favoriteTapped)) {
-      $0.breed.isFavorite = true
+    await store.send(.view(.favoriteTapped))
+
+    await store.finish()
+
+    XCTAssertEqual(updatedFavorite.value?.0, "1")
+    XCTAssertEqual(updatedFavorite.value?.1, true)
+  }
+
+  func testFavoriteTapped_Failure_ShowsAlert() async {
+    let failure = FailureType(error: CrudError.saveChangesFailed)
+    let store = makeSUT {
+      $0.favoritesClient.setFavorite = { _, _ in throw CrudError.saveChangesFailed }
     }
 
-    await store.receive(.delegate(.didFail(FailureType(error: error))))
+    await store.send(.view(.favoriteTapped))
+
+    await store.receive(.internal(.favoriteFailed(failure))) {
+      $0.alert = AlertState { TextState(failure.message) }
+    }
   }
 
   func testOnAppear_LoadsGalleryWithoutReferenceImage() async {
@@ -102,7 +130,7 @@ extension BreedDetailsFeatureTests {
     ) {
       BreedDetailsFeature()
     } withDependencies: {
-      $0.breedStorageService.setFavorite = { _, _ in }
+      $0.favoritesClient.setFavorite = { _, _ in }
 
       dependencies(&$0)
     }

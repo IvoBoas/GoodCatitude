@@ -12,12 +12,10 @@ import UIKit
 extension BreedAPIService {
 	static let uiTesting = Self(
 		fetchBreeds: { page, limit in
-			let breeds = CatBreed.uiTestingFixtures.dropFirst(page * limit).prefix(limit)
-			return await markingFavorites(Array(breeds))
+			Array(CatBreed.uiTestingFixtures.dropFirst(page * limit).prefix(limit))
 		},
 		searchBreeds: { query in
-			let breeds = CatBreed.uiTestingFixtures.filter { $0.name.localizedCaseInsensitiveContains(query) }
-			return await markingFavorites(breeds)
+			CatBreed.uiTestingFixtures.filter { $0.name.localizedCaseInsensitiveContains(query) }
 		},
 		fetchBreedImages: { breedId, limit in
 			(1...max(limit, 1)).map { CatImage(id: "\(breedId)-\($0)", url: "") }
@@ -29,18 +27,6 @@ extension BreedAPIService {
 		searchBreeds: { _ in throw HttpError.networkUnavailable },
 		fetchBreedImages: { _, _ in throw HttpError.networkUnavailable }
 	)
-
-	private static func markingFavorites(_ breeds: [CatBreed]) async -> [CatBreed] {
-		@Dependency(\.breedStorageService) var breedStorageService
-
-		let favoriteIds = Set(await breedStorageService.fetchFavorites().map(\.id))
-
-		return breeds.map { breed in
-			var breed = breed
-			breed.isFavorite = favoriteIds.contains(breed.id)
-			return breed
-		}
-	}
 }
 
 extension ImageLoader {

@@ -52,8 +52,8 @@ struct FavoriteBreedsView: View {
 					)
 				}
 			}
-			.onAppear { send(.onAppear) }
-			.refreshable { send(.reload) }
+			.task { await send(.task).finish() }
+			.alert($store.scope(state: \.alert, action: \.alert))
 			.navigationTitle("Favorites")
 		} destination: { store in
 			switch store.case {

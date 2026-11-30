@@ -20,6 +20,7 @@ struct BreedSearchView: View {
 	var body: some View {
 		NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
 			screenContent
+				.task { await send(.task).finish() }
 				.onAppear { send(.onAppear) }
 				.alert($store.scope(state: \.alert, action: \.alert))
 				.navigationTitle("Breeds")

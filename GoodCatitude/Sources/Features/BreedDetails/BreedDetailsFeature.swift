@@ -11,13 +11,14 @@ import Foundation
 @Reducer
 struct BreedDetailsFeature {
 	@Dependency(\.breedAPIService) var breedAPIService
-	@Dependency(\.breedStorageService) var breedStorageService
+	@Dependency(\.favoritesClient) var favoritesClient
 
 	@ObservableState
 	struct State: Equatable {
 		var breed: CatBreed
 		var galleryImages: [CatImage] = []
 		@Presents var route: Route.State?
+		@Presents var alert: AlertState<Action.AlertAction>?
 
 		var photoImageIds: [String] {
 			let imageIds = [breed.referenceImageId].compactMap { $0 } + galleryImages.map(\.id)
@@ -29,6 +30,7 @@ struct BreedDetailsFeature {
 
 	enum Action: ViewAction, Equatable {
 		enum ViewAction: Equatable {
+			case task
 			case onAppear
 			case favoriteTapped
 			case photoTapped(id: String)
@@ -36,17 +38,16 @@ struct BreedDetailsFeature {
 
 		enum InternalAction: Equatable {
 			case galleryLoaded([CatImage])
+			case favoriteChanged(Bool)
+			case favoriteFailed(FailureType)
 		}
 
-		enum DelegateAction: Equatable {
-			case didUpdateFavorite
-			case didFail(FailureType)
-		}
+		enum AlertAction: Equatable {}
 
 		case view(ViewAction)
 		case `internal`(InternalAction)
-		case delegate(DelegateAction)
 		case route(PresentationAction<Route.Action>)
+		case alert(PresentationAction<AlertAction>)
 	}
 
 	@Reducer
@@ -56,7 +57,7 @@ struct BreedDetailsFeature {
 	}
 
 	enum CancelID {
-		case updateFavorite
+		case favorites
 		case gallery
 	}
 
@@ -65,10 +66,11 @@ struct BreedDetailsFeature {
 			switch action {
 			case let .view(action): viewBody(action, state: &state)
 			case let .internal(action): internalBody(action, state: &state)
-			case .delegate, .route: .none
+			case .route, .alert: .none
 			}
 		}
 		.ifLet(\.$route, action: \.route)
+		.ifLet(\.$alert, action: \.alert)
 	}
 }
 
@@ -76,15 +78,16 @@ struct BreedDetailsFeature {
 private extension BreedDetailsFeature {
 	func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
 		switch action {
+		case .task:
+			return observeFavorite(breedId: state.breed.id)
+
 		case .onAppear:
 			guard state.galleryImages.isEmpty else { return .none }
 
 			return fetchGallery(breedId: state.breed.id)
 
 		case .favoriteTapped:
-			state.breed.isFavorite.toggle()
-
-			return updateFavorite(id: state.breed.id, isFavorite: state.breed.isFavorite)
+			return setFavorite(state.breed, isFavorite: !state.breed.isFavorite)
 
 		case let .photoTapped(id):
 			state.route = .photo(id: id)
@@ -102,6 +105,16 @@ private extension BreedDetailsFeature {
 			)
 
 			return .none
+
+		case let .favoriteChanged(isFavorite):
+			state.breed.isFavorite = isFavorite
+
+			return .none
+
+		case let .favoriteFailed(failure):
+			state.alert = .failure(message: failure.message)
+
+			return .none
 		}
 	}
 }
@@ -115,13 +128,21 @@ private extension BreedDetailsFeature {
 		}.cancellable(id: CancelID.gallery, cancelInFlight: true)
 	}
 
-	func updateFavorite(id: String, isFavorite: Bool) -> EffectOf<Self> {
+	func observeFavorite(breedId: String) -> EffectOf<Self> {
 		.run { send in
-			try await breedStorageService.setFavorite(id: id, isFavorite: isFavorite)
-			await send(.delegate(.didUpdateFavorite))
+			for await favorites in await favoritesClient.favorites() {
+				await send(.internal(.favoriteChanged(favorites.contains { $0.id == breedId })))
+			}
+		}
+		.cancellable(id: CancelID.favorites, cancelInFlight: true)
+	}
+
+	func setFavorite(_ breed: CatBreed, isFavorite: Bool) -> EffectOf<Self> {
+		.run { _ in
+			try await favoritesClient.setFavorite(breed: breed, isFavorite: isFavorite)
 		} catch: { error, send in
-			await send(.delegate(.didFail(FailureType(error: error))))
-		}.cancellable(id: CancelID.updateFavorite, cancelInFlight: true)
+			await send(.internal(.favoriteFailed(FailureType(error: error))))
+		}
 	}
 }
 

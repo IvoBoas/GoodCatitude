@@ -12,6 +12,7 @@ import Foundation
 struct BreedSearchFeature {
 	@Dependency(\.breedAPIService) var breedAPIService
 	@Dependency(\.breedStorageService) var breedStorageService
+	@Dependency(\.favoritesClient) var favoritesClient
 	@Dependency(\.continuousClock) var clock
 
 	enum Loading: Equatable {
@@ -35,6 +36,7 @@ struct BreedSearchFeature {
 	@ObservableState
 	struct State: Equatable {
 		var breeds: [CatBreed] = []
+		var favoriteIds: Set<String> = []
 		var searchQuery = ""
 		var pagination = Pagination()
 		var loading: Loading?
@@ -54,6 +56,7 @@ struct BreedSearchFeature {
 
 	enum Action: ViewAction, BindableAction, Equatable {
 		enum ViewAction: Equatable {
+			case task
 			case onAppear
 			case reload
 			case breedAppeared(id: String)
@@ -67,18 +70,14 @@ struct BreedSearchFeature {
 			case pageFailed(FailureType)
 			case searchLoaded([CatBreed])
 			case searchFailed(query: String, FailureType)
-		}
-
-		enum DelegateAction: Equatable {
-			case didToggleFavorite(id: String, isFavorite: Bool)
-			case didUpdateFavorite
+			case favoritesChanged(Set<String>)
+			case favoriteFailed(FailureType)
 		}
 
 		enum AlertAction: Equatable {}
 
 		case view(ViewAction)
 		case `internal`(InternalAction)
-		case delegate(DelegateAction)
 		case alert(PresentationAction<AlertAction>)
 		case path(StackActionOf<Path>)
 		case binding(BindingAction<State>)
@@ -93,6 +92,7 @@ struct BreedSearchFeature {
 		case searchQuery
 		case page
 		case search
+		case favorites
 	}
 
 	var body: some ReducerOf<Self> {
@@ -102,9 +102,8 @@ struct BreedSearchFeature {
 			switch action {
 			case let .view(action): viewBody(action, state: &state)
 			case let .internal(action): internalBody(action, state: &state)
-			case let .path(action): pathBody(action, state: &state)
 			case let .binding(action): bindingBody(action, state: &state)
-			case .delegate, .alert: .none
+			case .path, .alert: .none
 			}
 		}
 		.ifLet(\.$alert, action: \.alert)
@@ -119,6 +118,9 @@ extension BreedSearchFeature.Path.Action: Equatable {}
 private extension BreedSearchFeature {
 	func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
 		switch action {
+		case .task:
+			return observeFavorites()
+
 		case .onAppear:
 			guard state.breeds.isEmpty, state.loading == nil, state.searchQuery.isEmpty else { return .none }
 			return fetchNextPage(state: &state)
@@ -134,11 +136,8 @@ private extension BreedSearchFeature {
 			return fetchNextPage(state: &state)
 
 		case let .favoriteTapped(id, isFavorite):
-			if let index = state.breeds.firstIndex(where: { $0.id == id }) {
-				state.breeds[index].isFavorite = isFavorite
-			}
-
-			return .send(.delegate(.didToggleFavorite(id: id, isFavorite: isFavorite)))
+			guard let breed = state.breeds.first(where: { $0.id == id }) else { return .none }
+			return setFavorite(breed, isFavorite: isFavorite)
 
 		case let .breedTapped(id):
 			guard let breed = state.breeds.first(where: { $0.id == id }) else { return .none }
@@ -159,9 +158,11 @@ private extension BreedSearchFeature {
 			guard !breeds.isEmpty else { return .none }
 
 			state.pagination.page += 1
-			state.breeds += breeds.filter { newBreed in
+			let newBreeds = breeds.filter { newBreed in
 				!state.breeds.contains { $0.id == newBreed.id }
 			}
+
+			state.breeds += newBreeds.markingFavorites(state.favoriteIds)
 
 			return storeBreeds(breeds)
 
@@ -173,7 +174,7 @@ private extension BreedSearchFeature {
 
 		case let .searchLoaded(breeds):
 			state.loading = nil
-			state.breeds = breeds
+			state.breeds = breeds.markingFavorites(state.favoriteIds)
 
 			return storeBreeds(breeds)
 
@@ -181,23 +182,16 @@ private extension BreedSearchFeature {
 			state.alert = .failure(message: failure.message)
 
 			return searchStoredBreeds(query: query)
-		}
-	}
 
-	func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
-		switch action {
-		case let .element(id, .details(.delegate(.didUpdateFavorite))):
-			guard case let .details(details) = state.path[id: id] else {
-				return .none
-			}
+		case let .favoritesChanged(ids):
+			state.favoriteIds = ids
+			state.breeds = state.breeds.markingFavorites(ids)
 
-			if let index = state.breeds.firstIndex(where: { $0.id == details.breed.id }) {
-				state.breeds[index].isFavorite = details.breed.isFavorite
-			}
+			return .none
 
-			return .send(.delegate(.didUpdateFavorite))
+		case let .favoriteFailed(failure):
+			state.alert = .failure(message: failure.message)
 
-		default:
 			return .none
 		}
 	}
@@ -290,13 +284,32 @@ private extension BreedSearchFeature {
 	func storeBreeds(_ breeds: [CatBreed]) -> EffectOf<Self> {
 		.run { _ in try? await breedStorageService.saveBreeds(breeds) }
 	}
+
+	func observeFavorites() -> EffectOf<Self> {
+		.run { send in
+			for await favorites in await favoritesClient.favorites() {
+				await send(.internal(.favoritesChanged(Set(favorites.map(\.id)))))
+			}
+		}
+		.cancellable(id: CancelID.favorites, cancelInFlight: true)
+	}
+
+	func setFavorite(_ breed: CatBreed, isFavorite: Bool) -> EffectOf<Self> {
+		.run { _ in
+			try await favoritesClient.setFavorite(breed: breed, isFavorite: isFavorite)
+		} catch: { error, send in
+			await send(.internal(.favoriteFailed(FailureType(error: error))))
+		}
+	}
 }
 
-// MARK: Factory
-private extension AlertState where Action == BreedSearchFeature.Action.AlertAction {
-	static func failure(message: String) -> Self {
-		AlertState {
-			TextState(message)
+// MARK: Helpers
+private extension Array where Element == CatBreed {
+	func markingFavorites(_ favoriteIds: Set<String>) -> Self {
+		map { breed in
+			var breed = breed
+			breed.isFavorite = favoriteIds.contains(breed.id)
+			return breed
 		}
 	}
 }

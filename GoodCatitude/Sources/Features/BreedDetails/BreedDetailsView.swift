@@ -35,7 +35,9 @@ struct BreedDetailsView: View {
 		.ignoresSafeArea(edges: .top)
 		.toolbarBackground(.hidden, for: .navigationBar)
 		.toolbar(.hidden, for: .tabBar)
+		.task { await send(.task).finish() }
 		.onAppear { send(.onAppear) }
+		.alert($store.scope(state: \.alert, action: \.alert))
 		.fullScreenCover(item: $store.scope(state: \.route, action: \.route), content: routeContent)
 	}
 

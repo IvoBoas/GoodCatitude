@@ -61,10 +61,7 @@ struct CatBreed: Equatable, Identifiable {
     self.wikipediaURL = wikipediaURL
   }
 
-  init(
-    from response: CatBreedResponse,
-    isFavorite: Bool
-  ) {
+  init(from response: CatBreedResponse) {
     self.init(
       id: response.id,
       name: response.name,
@@ -73,7 +70,7 @@ struct CatBreed: Equatable, Identifiable {
       description: response.description,
       lifespan: response.lifespan,
       temperament: response.temperament,
-      isFavorite: isFavorite,
+      isFavorite: false,
       referenceImageId: response.referenceImageId,
       weightMetric: response.weight?.metric,
       energyLevel: response.energyLevel,

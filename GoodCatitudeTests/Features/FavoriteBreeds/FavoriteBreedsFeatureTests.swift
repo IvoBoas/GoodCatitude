@@ -11,75 +11,63 @@ import XCTest
 
 @MainActor
 final class FavoriteBreedsFeatureTests: XCTestCase {
-  func testOnAppear_WhenHasBreeds() async {
-    let store = makeSUT(favoriteBreeds: TestsSeeds.breedSeeds)
+  func testTask_ShowsFavoritesFromClient() async {
+    let favorites = TestsSeeds.breedSeeds
+    let (stream, continuation) = AsyncStream.makeStream(of: [CatBreed].self)
+    let store = makeSUT {
+      $0.favoritesClient.favorites = { stream }
+    }
 
-    await store.send(.view(.onAppear))
+    let task = await store.send(.view(.task))
+
+    continuation.yield(favorites)
+
+    await store.receive(.internal(.favoritesChanged(favorites))) {
+      $0.isLoading = false
+      $0.breeds = favorites
+    }
+
+    continuation.yield([favorites[1]])
+
+    await store.receive(.internal(.favoritesChanged([favorites[1]]))) {
+      $0.breeds = [favorites[1]]
+    }
+
+    await task.cancel()
   }
 
-  func testOnAppear_WhenIsLoading() async {
-    let store = makeSUT(isLoading: true)
-
-    await store.send(.view(.onAppear))
-  }
-
-  func testOnAppear_WhenBreedsEmpty() async {
+  func testFavoriteTapped_SetsFavoriteThroughClient() async {
     let breeds = TestsSeeds.breedSeeds
-    let store = makeSUT(fetchedFavoriteBreeds: breeds)
-
-    await store.send(.view(.onAppear)) {
-      $0.isLoading = true
-    }
-
-    await store.receive(.internal(.favoritesLoaded(breeds))) {
-      $0.isLoading = false
-      $0.breeds = breeds.sorted { $0.name < $1.name }
-    }
-
-    await store.receive(.delegate(.didUpdateFavorites(breeds.sorted { $0.name < $1.name })))
-
-    await store.finish()
-  }
-
-  func testToggleFavorite_AddedFavorite() async {
-    let favorite = CatBreed(id: "1", name: "Bengal", isFavorite: true)
-    let new = CatBreed(id: "2", name: "Siamese", isFavorite: true)
     let updatedFavorite = LockIsolated<(String, Bool)?>(nil)
-    let store = makeSUT(favoriteBreeds: [favorite], fetchedFavoriteBreeds: [favorite, new]) {
-      $0.breedStorageService.setFavorite = { id, isFavorite in updatedFavorite.setValue((id, isFavorite)) }
+    let store = makeSUT(favoriteBreeds: breeds) {
+      $0.favoritesClient.setFavorite = { breed, isFavorite in updatedFavorite.setValue((breed.id, isFavorite)) }
     }
 
-    await store.send(.view(.favoriteTapped(id: "2", isFavorite: true))) {
-      $0.isLoading = true
-    }
-
-    await store.receive(.internal(.favoritesLoaded([favorite, new]))) {
-      $0.isLoading = false
-      $0.breeds = [favorite, new]
-    }
-
-    await store.receive(.delegate(.didUpdateFavorites([favorite, new])))
+    await store.send(.view(.favoriteTapped(id: "2", isFavorite: false)))
 
     await store.finish()
 
     XCTAssertEqual(updatedFavorite.value?.0, "2")
-    XCTAssertEqual(updatedFavorite.value?.1, true)
+    XCTAssertEqual(updatedFavorite.value?.1, false)
   }
 
-  func testToggleFavorite_RemovedFavorite() async {
-    let favorite = CatBreed(id: "1", name: "Bengal", isFavorite: true)
-    let removed = CatBreed(id: "2", name: "Siamese", isFavorite: true)
-    let store = makeSUT(favoriteBreeds: [favorite, removed], fetchedFavoriteBreeds: [favorite])
+  func testFavoriteTapped_Failure_ShowsAlert() async {
+    let failure = FailureType(error: CrudError.saveChangesFailed)
+    let store = makeSUT(favoriteBreeds: TestsSeeds.breedSeeds) {
+      $0.favoritesClient.setFavorite = { _, _ in throw CrudError.saveChangesFailed }
+    }
 
     await store.send(.view(.favoriteTapped(id: "2", isFavorite: false)))
 
-    await store.receive(.internal(.favoritesLoaded([favorite]))) {
-      $0.breeds = [favorite]
+    await store.receive(.internal(.favoriteFailed(failure))) {
+      $0.alert = AlertState { TextState(failure.message) }
     }
+  }
 
-    await store.receive(.delegate(.didUpdateFavorites([favorite])))
+  func testFavoriteTapped_WithNonMatchingId() async {
+    let store = makeSUT(favoriteBreeds: TestsSeeds.breedSeeds)
 
-    await store.finish()
+    await store.send(.view(.favoriteTapped(id: "missing", isFavorite: false)))
   }
 
   func testBreedTapped_PushesDetails() async {
@@ -101,21 +89,16 @@ final class FavoriteBreedsFeatureTests: XCTestCase {
 extension FavoriteBreedsFeatureTests {
   private func makeSUT(
     favoriteBreeds: [CatBreed] = [],
-    isLoading: Bool = false,
-    fetchedFavoriteBreeds: [CatBreed] = TestsSeeds.breedSeeds,
     dependencies: (inout DependencyValues) -> Void = { _ in }
   ) -> TestStoreOf<FavoriteBreedsFeature> {
     TestStore(
       initialState: FavoriteBreedsFeature.State(
         breeds: favoriteBreeds,
-        isLoading: isLoading
+        isLoading: favoriteBreeds.isEmpty
       )
     ) {
       FavoriteBreedsFeature()
     } withDependencies: {
-      $0.breedStorageService.fetchFavorites = { fetchedFavoriteBreeds }
-      $0.breedStorageService.setFavorite = { _, _ in }
-
       dependencies(&$0)
     }
   }

@@ -39,14 +39,14 @@ extension BreedAPIService: DependencyKey {
 
         Self.logMissingImages(responses, logService: logService)
 
-        return await Self.markFavorites(responses)
+        return responses.map(CatBreed.init(from:))
       },
       searchBreeds: { query in
         let responses: [CatBreedResponse] = try await httpClient.get(.searchBreeds(query: query))
 
         Self.logMissingImages(responses, logService: logService)
 
-        return await Self.markFavorites(responses)
+        return responses.map(CatBreed.init(from:))
       },
       fetchBreedImages: { breedId, limit in
         let responses: [CatImageResponse] = try await httpClient.get(.breedImages(breedId: breedId, limit: limit))
@@ -59,14 +59,6 @@ extension BreedAPIService: DependencyKey {
   }()
 
   static let testValue = Self()
-
-  private static func markFavorites(_ responses: [CatBreedResponse]) async -> [CatBreed] {
-    @Dependency(\.breedStorageService) var breedStorageService
-
-    let favoriteIds = Set(await breedStorageService.fetchFavorites().map(\.id))
-
-    return responses.map { CatBreed(from: $0, isFavorite: favoriteIds.contains($0.id)) }
-  }
 
   private static func logMissingImages(_ responses: [CatBreedResponse], logService: LogService) {
     for response in responses where response.referenceImageId == nil {

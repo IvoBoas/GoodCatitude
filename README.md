@@ -76,7 +76,10 @@ A simple *SwiftUI* application that allows users to search for cat breeds, view 
 ## Favorite Breeds Feature
 - Breeds marked as favorites are shown to the user on a grid on the Favorite Breeds screen.
 - These breeds are stored locally with a flag `isFavorite` set to `true`.
-- Whenever the user toggles a breed favorite status the *AppFeature* will trigger a reload on this feature. This reload will fetch all favorite breeds from the local database.
+- Favorites have a single source of truth: `FavoritesClient`.
+  - It's backed by the `FavoritesRepository` actor, which keeps the current favorites in memory and persists every change to the database, in order.
+  - Every screen (Breed Search, Breed Details and Favorite Breeds) subscribes to an `AsyncStream` of favorites while it's visible and updates itself whenever it changes, instead of being told by other features.
+  - Toggling a favorite updates every subscriber immediately. If saving fails, the change is reverted and an alert is shown.
 
 <p align="center">
 <img src="readme_resources/favorite_breeds.PNG?raw=true" width="300">

@@ -263,14 +263,73 @@ final class BreedSearchFeatureTests: XCTestCase {
     await store.send(.view(.breedAppeared(id: breeds[0].id)))
   }
 
-  func testFavoriteTapped_UpdatesBreedAndNotifiesParent() async {
-    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds)
-
-    await store.send(.view(.favoriteTapped(id: "1", isFavorite: true))) {
-      $0.breeds[0].isFavorite = true
+  func testFavoriteTapped_SetsFavoriteThroughClient() async {
+    let updatedFavorite = LockIsolated<(String, Bool)?>(nil)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds) {
+      $0.favoritesClient.setFavorite = { breed, isFavorite in updatedFavorite.setValue((breed.id, isFavorite)) }
     }
 
-    await store.receive(.delegate(.didToggleFavorite(id: "1", isFavorite: true)))
+    await store.send(.view(.favoriteTapped(id: "1", isFavorite: true)))
+
+    await store.finish()
+
+    XCTAssertEqual(updatedFavorite.value?.0, "1")
+    XCTAssertEqual(updatedFavorite.value?.1, true)
+  }
+
+  func testFavoriteTapped_Failure_ShowsAlert() async {
+    let failure = FailureType(error: CrudError.saveChangesFailed)
+    let (store, _) = makeSUT(breeds: TestsSeeds.breedSeeds) {
+      $0.favoritesClient.setFavorite = { _, _ in throw CrudError.saveChangesFailed }
+    }
+
+    await store.send(.view(.favoriteTapped(id: "1", isFavorite: true)))
+
+    await store.receive(.internal(.favoriteFailed(failure))) {
+      $0.alert = AlertState { TextState(failure.message) }
+    }
+  }
+
+  func testTask_FavoritesChanged_MarksBreeds() async {
+    let breeds = TestsSeeds.breedSeeds
+    let (stream, continuation) = AsyncStream.makeStream(of: [CatBreed].self)
+    let (store, _) = makeSUT(breeds: breeds) {
+      $0.favoritesClient.favorites = { stream }
+    }
+
+    let task = await store.send(.view(.task))
+
+    continuation.yield([CatBreed(id: "2", name: "Siamese", isFavorite: true)])
+
+    await store.receive(.internal(.favoritesChanged(["2"]))) {
+      $0.favoriteIds = ["2"]
+      $0.breeds[1].isFavorite = true
+    }
+
+    continuation.yield([])
+
+    await store.receive(.internal(.favoritesChanged([]))) {
+      $0.favoriteIds = []
+      $0.breeds[1].isFavorite = false
+    }
+
+    await task.cancel()
+  }
+
+  func testPageLoaded_MarksKnownFavorites() async {
+    let breeds = TestsSeeds.breedSeeds
+    let (store, _) = makeSUT(favoriteIds: ["2"])
+
+    await store.send(.view(.onAppear)) {
+      $0.loading = .page
+    }
+
+    await store.receive(.internal(.pageLoaded(breeds))) {
+      $0.loading = nil
+      $0.pagination.page = 1
+      $0.pagination.hasMorePages = false
+      $0.breeds = [breeds[0], CatBreed(id: "2", name: "Siamese", isFavorite: true)]
+    }
 
     await store.finish()
   }
@@ -322,6 +381,7 @@ final class BreedSearchFeatureTests: XCTestCase {
 extension BreedSearchFeatureTests {
   private func makeSUT(
     breeds: [CatBreed] = [],
+    favoriteIds: Set<String> = [],
     searchQuery: String = "",
     pagination: BreedSearchFeature.Pagination = BreedSearchFeature.Pagination(),
     loading: BreedSearchFeature.Loading? = nil,
@@ -332,6 +392,7 @@ extension BreedSearchFeatureTests {
     let store = TestStore(
       initialState: BreedSearchFeature.State(
         breeds: breeds,
+        favoriteIds: favoriteIds,
         searchQuery: searchQuery,
         pagination: pagination,
         loading: loading

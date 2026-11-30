@@ -10,34 +10,33 @@ import Foundation
 
 @Reducer
 struct FavoriteBreedsFeature {
-  @Dependency(\.breedStorageService) var breedStorageService
+  @Dependency(\.favoritesClient) var favoritesClient
 
   @ObservableState
   struct State: Equatable {
     var breeds: [CatBreed] = []
-    var isLoading = false
+    var isLoading = true
     var path = StackState<Path.State>()
+    @Presents var alert: AlertState<Action.AlertAction>?
   }
 
   enum Action: ViewAction, Equatable {
     enum ViewAction: Equatable {
-      case onAppear
-      case reload
+      case task
       case favoriteTapped(id: String, isFavorite: Bool)
       case breedTapped(id: String)
     }
 
     enum InternalAction: Equatable {
-      case favoritesLoaded([CatBreed])
+      case favoritesChanged([CatBreed])
+      case favoriteFailed(FailureType)
     }
 
-    enum DelegateAction: Equatable {
-      case didUpdateFavorites([CatBreed])
-    }
+    enum AlertAction: Equatable {}
 
     case view(ViewAction)
     case `internal`(InternalAction)
-    case delegate(DelegateAction)
+    case alert(PresentationAction<AlertAction>)
     case path(StackActionOf<Path>)
   }
 
@@ -46,20 +45,19 @@ struct FavoriteBreedsFeature {
     case details(BreedDetailsFeature)
   }
 
-	enum CancelID {
-		case reload
-		case updateFavorite
-	}
+  enum CancelID {
+    case favorites
+  }
 
   var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
       case let .view(action): viewBody(action, state: &state)
       case let .internal(action): internalBody(action, state: &state)
-      case let .path(action): pathBody(action, state: &state)
-      case .delegate: .none
+      case .alert, .path: .none
       }
     }
+    .ifLet(\.$alert, action: \.alert)
     .forEach(\.path, action: \.path)
   }
 }
@@ -71,18 +69,15 @@ extension FavoriteBreedsFeature.Path.Action: Equatable {}
 private extension FavoriteBreedsFeature {
   func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case .onAppear:
-      guard !state.isLoading, state.breeds.isEmpty else {
+    case .task:
+      return observeFavorites()
+
+    case let .favoriteTapped(id, isFavorite):
+      guard let breed = state.breeds.first(where: { $0.id == id }) else {
         return .none
       }
 
-      return reloadFavorites(state: &state)
-
-    case .reload:
-      return reloadFavorites(state: &state)
-
-    case let .favoriteTapped(id, isFavorite):
-      return updateFavorite(id: id, isFavorite: isFavorite, state: &state)
+      return setFavorite(breed, isFavorite: isFavorite)
 
     case let .breedTapped(id):
       guard let breed = state.breeds.first(where: { $0.id == id }) else {
@@ -97,47 +92,36 @@ private extension FavoriteBreedsFeature {
 
   func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case let .favoritesLoaded(favorites):
+    case let .favoritesChanged(favorites):
       state.isLoading = false
-      state.breeds = favorites.sorted { $0.name < $1.name }
+      state.breeds = favorites
 
-      return .send(.delegate(.didUpdateFavorites(state.breeds)))
-    }
-  }
+      return .none
 
-  func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
-    switch action {
-    case .element(_, .details(.delegate(.didUpdateFavorite))): reloadFavorites(state: &state)
-    default: .none
+    case let .favoriteFailed(failure):
+      state.alert = .failure(message: failure.message)
+
+      return .none
     }
   }
 }
 
 // MARK: Effects
 private extension FavoriteBreedsFeature {
-  func reloadFavorites(state: inout State) -> EffectOf<Self> {
-    state.isLoading = true
-
-    return .run { send in
-      await send(.internal(.favoritesLoaded(await breedStorageService.fetchFavorites())))
-    }
-    .cancellable(id: CancelID.reload, cancelInFlight: true)
-  }
-
-  func updateFavorite(id: String, isFavorite: Bool, state: inout State) -> EffectOf<Self> {
-    if isFavorite {
-      state.isLoading = true
-    }
-
-    return .run { [breeds = state.breeds] send in
-      try? await breedStorageService.setFavorite(id: id, isFavorite: isFavorite)
-
-      if isFavorite {
-        await send(.internal(.favoritesLoaded(await breedStorageService.fetchFavorites())))
-      } else {
-        await send(.internal(.favoritesLoaded(breeds.filter { $0.id != id })))
+  func observeFavorites() -> EffectOf<Self> {
+    .run { send in
+      for await favorites in await favoritesClient.favorites() {
+        await send(.internal(.favoritesChanged(favorites)))
       }
     }
-    .cancellable(id: CancelID.updateFavorite, cancelInFlight: true)
+    .cancellable(id: CancelID.favorites, cancelInFlight: true)
+  }
+
+  func setFavorite(_ breed: CatBreed, isFavorite: Bool) -> EffectOf<Self> {
+    .run { _ in
+      try await favoritesClient.setFavorite(breed: breed, isFavorite: isFavorite)
+    } catch: { error, send in
+      await send(.internal(.favoriteFailed(FailureType(error: error))))
+    }
   }
 }
