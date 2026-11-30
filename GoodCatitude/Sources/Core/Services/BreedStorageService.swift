@@ -29,9 +29,18 @@ extension DependencyValues {
 extension BreedStorageService: DependencyKey {
   static let liveValue = Self(
     fetchBreeds: { page, limit in
-      await Self.read { crud, context in
+      @Dependency(\.logService) var logService
+
+      let breeds = await Self.read { crud, context in
         crud.getCatBreedPage(page, limit: limit, moc: context)
       }
+
+      logService.info(
+        "Fetched breeds page \(page) (limit \(limit)) from database: \(breeds.count) breeds",
+        category: .database
+      )
+
+      return breeds
     },
     searchBreeds: { query in
       await Self.read { crud, context in
@@ -44,15 +53,33 @@ extension BreedStorageService: DependencyKey {
       }
     },
     saveBreeds: { breeds in
-      try await Self.write { crud, context in
-        for breed in breeds {
-          _ = crud.createOrUpdateCatBreed(breed, moc: context)
+      @Dependency(\.logService) var logService
+
+      do {
+        try await Self.write { crud, context in
+          for breed in breeds {
+            _ = crud.createOrUpdateCatBreed(breed, moc: context)
+          }
         }
+
+        logService.info("Saved \(breeds.count) breeds to database", category: .database)
+      } catch {
+        logService.error("Failed to save \(breeds.count) breeds to database", error: error, category: .database)
+        throw error
       }
     },
     setFavorite: { id, isFavorite in
-      try await Self.write { crud, context in
-        crud.getCatBreed(id, moc: context)?.isFavorite = isFavorite
+      @Dependency(\.logService) var logService
+
+      do {
+        try await Self.write { crud, context in
+          crud.getCatBreed(id, moc: context)?.isFavorite = isFavorite
+        }
+
+        logService.info("Toggled favorite for breed \(id): isFavorite = \(isFavorite)", category: .database)
+      } catch {
+        logService.error("Failed to toggle favorite for breed \(id)", error: error, category: .database)
+        throw error
       }
     }
   )

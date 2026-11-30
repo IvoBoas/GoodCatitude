@@ -5,6 +5,7 @@
 //  Created by Ivo Vilas Boas  on 30/11/2026.
 //
 
+import ComposableArchitecture
 import UIKit
 
 actor ImagePipeline {
@@ -16,6 +17,8 @@ actor ImagePipeline {
   enum PipelineError: Error, Equatable {
     case decodingFailed
   }
+
+  @Dependency(\.logService) private var logService
 
   private let memoryCache = ImageMemoryCache()
   private let storage: Storage
@@ -43,8 +46,9 @@ actor ImagePipeline {
 
     let data = try await data(imageId: imageId)
 
-    let image = try await Task.detached(priority: .userInitiated) {
+    let image = try await Task.detached(priority: .userInitiated) { [logService] in
       guard let image = ImageDownsampler.image(from: data, maxPixelSize: maxPixelSize) else {
+        logService.error("Failed to decode image \(imageId)", category: .images)
         throw PipelineError.decodingFailed
       }
 
@@ -61,10 +65,12 @@ actor ImagePipeline {
       return try await task.value
     }
 
-    let task = Task.detached(priority: .userInitiated) { [storage, download] in
+    let task = Task.detached(priority: .userInitiated) { [storage, download, logService] in
       if let data = storage.load(imageId) {
         return data
       }
+
+      logService.info("Image \(imageId) not cached, downloading", category: .images)
 
       let data = try await download(imageId)
       storage.save(data, imageId)

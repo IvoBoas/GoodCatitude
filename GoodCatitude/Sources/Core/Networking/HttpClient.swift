@@ -5,8 +5,9 @@
 //  Created by Ivo Vilas Boas  on 12/12/2024.
 //
 
-import Foundation
 import Alamofire
+import ComposableArchitecture
+import Foundation
 
 final class HttpClient {
   static let apiKey = Secrets.apiKey
@@ -16,6 +17,8 @@ final class HttpClient {
     method: HTTPMethod,
     headers: [String: String]
   ) async -> HttpRequestResult<T> {
+    @Dependency(\.logService) var logService
+
     var encoding: ParameterEncoding
 
     switch method {
@@ -46,7 +49,7 @@ final class HttpClient {
           continuation.resume(returning: .success(data))
 
         case let .failure(error):
-          print("[HttpClient] Failed to complete request: \(error)")
+          logService.error("Request \(endpoint) failed", error: error, category: .network)
 
           continuation.resume(returning: .error(.from(error)))
         }
@@ -68,6 +71,8 @@ final class HttpClient {
   static func getDataRequest(
     from url: String
   ) async -> HttpRequestResult<Data> {
+    @Dependency(\.logService) var logService
+
     return await withCheckedContinuation { continuation in
       AF.request(
         url,
@@ -78,6 +83,8 @@ final class HttpClient {
         case .success(let data):
           continuation.resume(returning: .success(data))
         case .failure(let error):
+          logService.error("Data request to \(url) failed", error: error, category: .network)
+
           continuation.resume(returning: .error(.from(error)))
         }
       }
