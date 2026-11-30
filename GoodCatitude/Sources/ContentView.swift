@@ -5,60 +5,39 @@
 //  Created by Ivo Vilas Boas  on 12/12/2024.
 //
 
-import SwiftUI
 import ComposableArchitecture
+import SwiftUI
 
 struct ContentView: View {
-
   @Bindable var store: StoreOf<AppFeature>
 
   var body: some View {
     NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
-      WithViewStore(store, observe: { $0 }) { viewStore in
-        TabView(
-          selection: viewStore.binding(
-            get: { $0.selectedTab },
-            send: AppFeature.Action.tabSelected
-          )
-        ) {
-          BreedSearchView(
-            store: store.scope(
-              state: \.searchState,
-              action: \.searchAction
-            )
-          )
+      TabView(selection: $store.selectedTab) {
+        BreedSearchView(store: store.scope(state: \.search, action: \.search))
           .tabItem {
-            Label(
-              title: { Text("Breeds") },
-              icon: {
-                Image(systemName: "cat")
-              }
-            )
+            Label("Breeds", systemImage: "cat")
           }
           .toolbarBackground(.visible, for: .tabBar)
           .tag(AppFeature.Tab.breeds)
 
-          FavouriteBreedsView(
-            store: store.scope(
-              state: \.favouritesState,
-              action: \.favouritesAction
-            )
-          )
+        FavouriteBreedsView(store: store.scope(state: \.favourites, action: \.favourites))
           .tabItem {
-            Label(
-              title: { Text("Favourites") },
-              icon: {
-                Image(systemName: "heart")
-              }
-            )
+            Label("Favourites", systemImage: "heart")
           }
           .toolbarBackground(.visible, for: .tabBar)
           .tag(AppFeature.Tab.favourites)
-        }
-        .navigationTitle(viewStore.selectedTab.rawValue)
       }
+      .navigationTitle(store.selectedTab.rawValue)
     } destination: { store in
-      BreedDetailsView(store: store)
+      destination(for: store)
+    }
+  }
+
+  @ViewBuilder
+  private func destination(for store: StoreOf<AppFeature.Path>) -> some View {
+    switch store.case {
+    case let .details(store): BreedDetailsView(store: store)
     }
   }
 }

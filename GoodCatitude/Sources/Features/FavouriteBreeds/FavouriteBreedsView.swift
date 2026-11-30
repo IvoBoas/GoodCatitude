@@ -5,53 +5,51 @@
 //  Created by Ivo Vilas Boas  on 16/12/2024.
 //
 
-import Foundation
-import SwiftUI
 import ComposableArchitecture
+import SwiftUI
 
+@ViewAction(for: FavouriteBreedsFeature.self)
 struct FavouriteBreedsView: View {
+  @Bindable var store: StoreOf<FavouriteBreedsFeature>
 
-  let store: StoreOf<FavouriteBreedsFeature>
-
-  let gridColumns: [GridItem] = Array(
+  private let gridColumns: [GridItem] = Array(
     repeating: GridItem(.flexible(), spacing: 16),
     count: 3
   )
 
   var body: some View {
-    WithViewStore(store, observe: { $0 }) { viewStore in
-      ScrollView {
-        LazyVGrid(columns: gridColumns, spacing: 16) {
-          ForEach(viewStore.breeds, id: \.id) { breed in
-            NavigationLink(state: BreedDetailsFeature.State(breed: breed)) {
-              CatBreedEntryView(breed: breed, showLifespan: true)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .overlay(alignment: .topTrailing) {
-                  Button { viewStore.send(.toggleFavourite(breed.id, !breed.isFavourite)) } label: {
-                    Image(systemName: breed.isFavourite ? "heart.fill" : "heart")
-                      .foregroundStyle(.red)
-                      .padding(4)
-                  }
+    ScrollView {
+      LazyVGrid(columns: gridColumns, spacing: 16) {
+        ForEach(store.breeds) { breed in
+          NavigationLink(state: AppFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
+            CatBreedEntryView(breed: breed, showLifespan: true)
+              .frame(maxHeight: .infinity, alignment: .top)
+              .overlay(alignment: .topTrailing) {
+                Button {
+                  send(.favouriteTapped(id: breed.id, isFavourite: !breed.isFavourite))
+                } label: {
+                  Image(systemName: breed.isFavourite ? "heart.fill" : "heart")
+                    .foregroundStyle(.red)
+                    .padding(4)
                 }
-            }
+              }
           }
         }
-        .padding(
-          leading: 24,
-          bottom: 24,
-          trailing: 24
-        )
-
-        if viewStore.isLoading {
-          ProgressView()
-        }
       }
-      .scrollIndicators(.hidden)
-      .onAppear { viewStore.send(.onAppear) }
-      .refreshable { viewStore.send(.reloadFavourites) }
-    }
-  }
+      .padding(
+        leading: 24,
+        bottom: 24,
+        trailing: 24
+      )
 
+      if store.isLoading {
+        ProgressView()
+      }
+    }
+    .scrollIndicators(.hidden)
+    .onAppear { send(.onAppear) }
+    .refreshable { send(.reload) }
+  }
 }
 
 #Preview {

@@ -5,101 +5,100 @@
 //  Created by Ivo Vilas Boas  on 15/12/2024.
 //
 
-import SwiftUI
 import ComposableArchitecture
 import Kingfisher
+import SwiftUI
 
+@ViewAction(for: BreedDetailsFeature.self)
 struct BreedDetailsView: View {
 
   @Environment(\.colorScheme) var scheme
 
-  let store: StoreOf<BreedDetailsFeature>
+  @Bindable var store: StoreOf<BreedDetailsFeature>
 
   @State var offset: CGPoint = .zero
   @State var subscriptionExpanded: Bool = false
 
   var body: some View {
-    WithViewStore(store, observe: { $0.breed }) { viewStore in
-      PositionObservingScrollView(offset: $offset) {
-        makeImageView(source: viewStore.image)
-          .clipShape(RoundedRectangle(cornerRadius: 24))
-          .offset(y: -max(offset.y, 0))
+    PositionObservingScrollView(offset: $offset) {
+      makeImageView(source: store.breed.image)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .offset(y: -max(offset.y, 0))
 
-        VStack(spacing: 16) {
-          HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-              Text(viewStore.name)
-                .font(.title3)
-                .foregroundStyle(.black)
+      VStack(spacing: 16) {
+        HStack(spacing: 0) {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(store.breed.name)
+              .font(.title3)
+              .foregroundStyle(.black)
 
-              if let origin = countryOriginValue(
-                origin: viewStore.origin,
-                countryCode: viewStore.countryCode
-              ) {
-                Text("Origin: \(origin)")
-                  .font(.footnote)
-                  .foregroundStyle(.black)
-              }
-
-              Text("Lifespan: \(viewStore.lifespan) years")
+            if let origin = countryOriginValue(
+              origin: store.breed.origin,
+              countryCode: store.breed.countryCode
+            ) {
+              Text("Origin: \(origin)")
                 .font(.footnote)
                 .foregroundStyle(.black)
             }
 
-            Spacer()
-
-            Button { viewStore.send(.toggleIsFavorite) } label: {
-              Image(systemName: viewStore.isFavourite ? "heart.fill" : "heart")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 24, height: 24)
-                .foregroundStyle(.red)
-            }
-          }
-          .frame(maxWidth: .infinity)
-          .padding(vertical: 8)
-          .padding(horizontal: 16)
-          .background(.white)
-          .clipShape(RoundedRectangle(cornerRadius: 12))
-          .overlay {
-            RoundedRectangle(cornerRadius: 12)
-              .stroke(.gray, lineWidth: 1)
-          }
-          .shadow(color: scheme.foregroundColor.opacity(0.3), radius: 10)
-          .padding(horizontal: 24)
-
-          ScrollView(.horizontal) {
-            HStack(spacing: 16) {
-              ForEach(viewStore.temperament.split(separator: ", "), id: \.self) { temperament in
-                Text(temperament)
-                  .padding(vertical: 8, horizontal: 16)
-                  .background(Color.brown)
-                  .clipShape(RoundedRectangle(cornerRadius: 12))
-              }
-            }
-            .padding(horizontal: 24)
+            Text("Lifespan: \(store.breed.lifespan) years")
+              .font(.footnote)
+              .foregroundStyle(.black)
           }
 
-          if let description = viewStore.description {
-            VStack(alignment: .leading, spacing: 8) {
-              Text("About")
-                .font(.headline)
+          Spacer()
 
-              ExpandableTextView(
-                text: description,
-                lineLimit: 5,
-                font: .callout,
-                foregroundColor: scheme.foregroundColor,
-                backgroundColor: scheme.backgroundColor,
-                isExpanded: $subscriptionExpanded
-              )
-            }
-            .padding(horizontal: 24)
+          Button { send(.favouriteTapped) } label: {
+            Image(systemName: store.breed.isFavourite ? "heart.fill" : "heart")
+              .resizable()
+              .scaledToFit()
+              .frame(width: 24, height: 24)
+              .foregroundStyle(.red)
           }
         }
-        .padding(bottom: 64)
-        .offset(y: -40)
+        .frame(maxWidth: .infinity)
+        .padding(vertical: 8)
+        .padding(horizontal: 16)
+        .background(.white)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay {
+          RoundedRectangle(cornerRadius: 12)
+            .stroke(.gray, lineWidth: 1)
+        }
+        .shadow(color: scheme.foregroundColor.opacity(0.3), radius: 10)
+        .padding(horizontal: 24)
+
+        ScrollView(.horizontal) {
+          HStack(spacing: 16) {
+            ForEach(store.breed.temperament.split(separator: ", "), id: \.self) { temperament in
+              Text(temperament)
+                .padding(vertical: 8, horizontal: 16)
+                .background(Color.brown)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+          }
+          .padding(horizontal: 24)
+        }
+
+        if let description = store.breed.description {
+          VStack(alignment: .leading, spacing: 8) {
+            Text("About")
+              .font(.headline)
+
+            ExpandableTextView(
+              text: description,
+              lineLimit: 5,
+              font: .callout,
+              foregroundColor: scheme.foregroundColor,
+              backgroundColor: scheme.backgroundColor,
+              isExpanded: $subscriptionExpanded
+            )
+          }
+          .padding(horizontal: 24)
+        }
       }
+      .padding(bottom: 64)
+      .offset(y: -40)
     }
     .scrollIndicators(.hidden)
     .toolbar(.hidden, for: .tabBar)

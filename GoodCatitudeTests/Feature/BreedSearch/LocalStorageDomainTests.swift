@@ -16,8 +16,8 @@ final class LocalStorageDomainTests: XCTestCase {
 
     let breeds = TestsSeeds.breedSeedsLoading
 
-    await store.send(.storeBreedsLocally(breeds))
-    await store.receive(.handleStoreResult(.success))
+    await store.send(.view(.storeBreeds(breeds)))
+    await store.receive(.internal(.storeResult(.success)))
   }
 
   func testStoreBreedsLocally_Failure() async {
@@ -29,9 +29,9 @@ final class LocalStorageDomainTests: XCTestCase {
 
     let store = await makeSUT { return .error(error) }
 
-    await store.send(.storeBreedsLocally(breeds))
-    await store.receive(.handleStoreResult(.error(error)))
-    await store.receive(.hadFailure(failureType))
+    await store.send(.view(.storeBreeds(breeds)))
+    await store.receive(.internal(.storeResult(.error(error))))
+    await store.receive(.delegate(.didFail(failureType)))
   }
 
 }

@@ -5,11 +5,12 @@
 //  Created by Ivo Vilas Boas  on 16/12/2024.
 //
 
-import Foundation
 import ComposableArchitecture
+import Foundation
 
 @Reducer
 struct FavouriteBreedsFeature {
+  @Dependency(\.favouriteBreedsEnvironment) var environment
 
   @ObservableState
   struct State: Equatable {
@@ -19,104 +20,124 @@ struct FavouriteBreedsFeature {
     var fetchImageState = FetchImageFeature.State()
   }
 
-  enum Action: Equatable {
-    case onAppear
-    case reloadFavourites
-    case toggleFavourite(_ id: String, _ value: Bool)
-    case handleFavourites([CatBreed])
+  enum Action: ViewAction, Equatable {
+    enum ViewAction: Equatable {
+      case onAppear
+      case reload
+      case favouriteTapped(id: String, isFavourite: Bool)
+    }
 
-    case fetchImageDomain(FetchImageFeature.Action)
+    enum InternalAction: Equatable {
+      case favouritesLoaded([CatBreed])
+    }
+
+    enum DelegateAction: Equatable {
+      case didUpdateFavourites([CatBreed])
+    }
+
+    case view(ViewAction)
+    case `internal`(InternalAction)
+    case delegate(DelegateAction)
+
+    case fetchImage(FetchImageFeature.Action)
   }
 
-  @Dependency(\.favouriteBreedsEnvironment) var environment
-
   var body: some ReducerOf<Self> {
-    Scope(state: \.fetchImageState, action: \.fetchImageDomain) {
+    Scope(state: \.fetchImageState, action: \.fetchImage) {
       FetchImageFeature()
     }
 
     Reduce { state, action in
       switch action {
-      case .onAppear:
-        if !state.isLoading && state.breeds.isEmpty {
-          return .send(.reloadFavourites)
-        }
-
-        return .none
-
-      case .reloadFavourites:
-        state.isLoading = true
-
-        return .run { send in
-          let favourites = await environment.fetchFavouriteBreeds()
-
-          await send(.handleFavourites(favourites))
-        }.cancellable(id: "feature.favourites.reload", cancelInFlight: true)
-
-      case .toggleFavourite(let id, let value):
-        return .run { [breeds = state.breeds] send in
-          _ = await environment.updateBreedIsFavorite(id, value)
-
-          if value {
-            await send(.reloadFavourites)
-          } else {
-            let favourites = breeds.filter { $0.id != id }
-
-            await send(.handleFavourites(favourites))
-          }
-        }.cancellable(id: "breedDetails.updateEntity", cancelInFlight: true)
-
-      case .handleFavourites(let favourites):
-        state.isLoading = false
-        state.breeds = favourites.sorted {
-          $0.name < $1.name
-        }
-
-        return fetchImagesForBreeds(state.breeds)
-
-      case .fetchImageDomain(let action):
-        return handleFetchImageDomainAction(&state, action: action)
+      case let .view(action): viewBody(action, state: &state)
+      case let .internal(action): internalBody(action, state: &state)
+      case let .fetchImage(.delegate(action)): fetchImageBody(action, state: &state)
+      case .delegate, .fetchImage: .none
       }
     }
   }
-
 }
 
-extension FavouriteBreedsFeature {
-
-  private func handleFetchImageDomainAction(
-    _ state: inout State,
-    action: FetchImageFeature.Action
-  ) -> Effect<Action> {
+// MARK: Bodies
+private extension FavouriteBreedsFeature {
+  func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case .fetchImage, .handleImage, .fetchRemoteImage,
-        .handleImageData, .storeImageLocally, .fetchRemoteImageData:
-      return .none
+    case .onAppear:
+      guard !state.isLoading, state.breeds.isEmpty else {
+        return .none
+      }
 
-    case .updateImage(let breedId, let source):
+      return reloadFavourites(state: &state)
+
+    case .reload:
+      return reloadFavourites(state: &state)
+
+    case let .favouriteTapped(id, isFavourite):
+      return updateFavourite(id: id, isFavourite: isFavourite, state: &state)
+    }
+  }
+
+  func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .favouritesLoaded(favourites):
+      state.isLoading = false
+      state.breeds = favourites.sorted { $0.name < $1.name }
+
+      return .merge(
+        .send(.delegate(.didUpdateFavourites(state.breeds))),
+        fetchImages(for: state.breeds)
+      )
+    }
+  }
+
+  func fetchImageBody(_ action: FetchImageFeature.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .didUpdateImage(breedId, source):
       if let index = state.breeds.firstIndex(where: { $0.id == breedId }) {
         state.breeds[index].image = source
       }
 
       return .none
 
-    case .hadFailure:
+    case .didFail:
       return .none
     }
   }
+}
 
-  private func fetchImagesForBreeds(
-    _ breeds: [CatBreed]
-  ) -> Effect<Action> {
-    let fetchImageEffects: [Effect<Action>] = breeds.map {
-      return .send(
-        .fetchImageDomain(
-          .fetchImage($0.id, $0.referenceImageId)
-        )
-      )
+// MARK: Effects
+private extension FavouriteBreedsFeature {
+  func reloadFavourites(state: inout State) -> EffectOf<Self> {
+    state.isLoading = true
+
+    return .run { send in
+      let favourites = await environment.fetchFavouriteBreeds()
+
+      await send(.internal(.favouritesLoaded(favourites)))
     }
-
-    return .merge(fetchImageEffects)
+    .cancellable(id: "feature.favourites.reload", cancelInFlight: true)
   }
 
+  func updateFavourite(id: String, isFavourite: Bool, state: inout State) -> EffectOf<Self> {
+    if isFavourite {
+      state.isLoading = true
+    }
+
+    return .run { [breeds = state.breeds] send in
+      _ = await environment.updateBreedIsFavorite(id, isFavourite)
+
+      if isFavourite {
+        await send(.internal(.favouritesLoaded(await environment.fetchFavouriteBreeds())))
+      } else {
+        await send(.internal(.favouritesLoaded(breeds.filter { $0.id != id })))
+      }
+    }
+    .cancellable(id: "breedDetails.updateEntity", cancelInFlight: true)
+  }
+
+  func fetchImages(for breeds: [CatBreed]) -> EffectOf<Self> {
+    .merge(
+      breeds.map { EffectOf<Self>.send(.fetchImage(.view(.fetchImage($0.id, $0.referenceImageId)))) }
+    )
+  }
 }

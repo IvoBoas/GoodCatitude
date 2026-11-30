@@ -14,17 +14,17 @@ final class SearchBreedsDomainTests: XCTestCase {
   func testHandleBreedsSearchResponse_Success() async {
     let store = await makeSUT()
 
-    await store.send(.searchBreed("bengal")) { state in
+    await store.send(.view(.searchBreed("bengal"))) { state in
       state.isLoading = true
     }
 
     let breeds = [CatBreed(id: "1", name: "Bengal", image: .loading)]
 
-    await store.receive(.handleBreedsSearchResponse("bengal", .success(breeds))) { state in
+    await store.receive(.internal(.searchResponse("bengal", .success(breeds)))) { state in
       state.isLoading = false
     }
 
-    await store.receive(.updateBreeds(breeds))
+    await store.receive(.delegate(.didUpdateBreeds(breeds)))
   }
 
   func testHandleBreedsSearchResponse_Failure() async {
@@ -34,25 +34,19 @@ final class SearchBreedsDomainTests: XCTestCase {
 
     let store = await makeSUT(searchBreedsFailure: error)
 
-    await store.send(.searchBreed(query)) { state in
+    await store.send(.view(.searchBreed(query))) { state in
       state.isLoading = true
     }
 
-    await store.receive(.handleBreedsSearchResponse(query, .failure(error))) { state in
+    await store.receive(.internal(.searchResponse(query, .failure(error))))
+
+    await store.receive(.delegate(.didFail(failure)))
+
+    await store.receive(.internal(.localSearchResponse([]))) { state in
       state.isLoading = false
     }
 
-    await store.receive(.hadFailure(failure))
-
-    await store.receive(.searchBreedLocal(query)) { state in
-      state.isLoading = true
-    }
-
-    await store.receive(.handleLocalBreedsSearch([])) { state in
-      state.isLoading = false
-    }
-
-    await store.receive(.updateBreeds([]))
+    await store.receive(.delegate(.didUpdateBreeds([])))
   }
   
 }

@@ -14,25 +14,24 @@ final class FavouriteBreedsFeatureTest: XCTestCase {
   func testOnAppear_WhenHasBreeds() async {
     let store = await makeSUT(favouriteBreeds: TestsSeeds.breedSeedsRemote)
 
-    await store.send(.onAppear)
+    await store.send(.view(.onAppear))
   }
 
   func testOnAppear_WhenIsLoading() async {
     let store = await makeSUT(isLoading: true)
 
-    await store.send(.onAppear)
+    await store.send(.view(.onAppear))
   }
 
   func testOnAppear_WhenBreedsEmpty() async {
     let breeds = TestsSeeds.breedSeedsRemote
     let store = await makeSUT(fetchedFavouriteBreeds: breeds)
 
-    await store.send(.onAppear)
-    await store.receive(.reloadFavourites) { state in
+    await store.send(.view(.onAppear)) { state in
       state.isLoading = true
     }
 
-    await store.receive(.handleFavourites(breeds)) { state in
+    await store.receive(.internal(.favouritesLoaded(breeds))) { state in
       state.isLoading = false
       state.breeds = breeds.sorted { $0.name < $1.name }
     }
@@ -44,19 +43,19 @@ final class FavouriteBreedsFeatureTest: XCTestCase {
     let breeds = TestsSeeds.breedSeedsRemote
     let store = await makeSUT(fetchedFavouriteBreeds: breeds)
 
-    await store.send(.reloadFavourites) {
+    await store.send(.view(.reload)) {
       $0.isLoading = true
     }
 
-    await store.receive(.handleFavourites(breeds)) {
+    await store.receive(.internal(.favouritesLoaded(breeds))) {
       $0.isLoading = false
       $0.breeds = breeds.sorted { $0.name < $1.name }
     }
 
     await MainActor.run { store.exhaustivity = .off }
 
-    await store.receive(.fetchImageDomain(.fetchImage("1", "1")))
-    await store.receive(.fetchImageDomain(.fetchImage("2", "2")))
+    await store.receive(.fetchImage(.view(.fetchImage("1", "1"))))
+    await store.receive(.fetchImage(.view(.fetchImage("2", "2"))))
   }
 
   func testToggleFavourite_AddedFavourite() async {
@@ -64,18 +63,15 @@ final class FavouriteBreedsFeatureTest: XCTestCase {
     let new = CatBreed(id: "2", name: "Siamese", isFavourite: true, image: .loading)
     let store = await makeSUT(favouriteBreeds: [favourite], fetchedFavouriteBreeds: [favourite, new])
 
-    await store.send(.toggleFavourite("2", true))
-
-    await store.receive(.reloadFavourites) { state in
+    await store.send(.view(.favouriteTapped(id: "2", isFavourite: true))) { state in
       state.isLoading = true
     }
 
-    await store.receive(.handleFavourites([favourite, new])) { state in
+    await store.receive(.internal(.favouritesLoaded([favourite, new]))) { state in
       state.isLoading = false
       state.breeds = [favourite, new]
     }
 
-    // Fetch images
     await MainActor.run { store.exhaustivity = .off }
   }
 
@@ -84,15 +80,13 @@ final class FavouriteBreedsFeatureTest: XCTestCase {
     let removed = CatBreed(id: "2", name: "Siamese", isFavourite: true, image: .loading)
     let store = await makeSUT(favouriteBreeds: [favourite, removed], fetchedFavouriteBreeds: [favourite])
 
-    await store.send(.toggleFavourite("2", false))
+    await store.send(.view(.favouriteTapped(id: "2", isFavourite: false)))
 
-
-    await store.receive(.handleFavourites([favourite])) { state in
+    await store.receive(.internal(.favouritesLoaded([favourite]))) { state in
       state.isLoading = false
       state.breeds = [favourite]
     }
 
-    // Fetch images
     await MainActor.run { store.exhaustivity = .off }
   }
 

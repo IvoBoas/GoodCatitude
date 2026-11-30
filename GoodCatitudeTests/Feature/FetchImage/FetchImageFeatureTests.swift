@@ -15,9 +15,9 @@ final class FetchImageFeatureTests: XCTestCase {
     let localImageData = Data([0x01, 0x02, 0x03])
     let store = await makeSUT(localImage: localImageData)
 
-    await store.send(.fetchImage("breed1", "image1"))
-    await store.receive(.handleImage("breed1", .success(.local("image1", localImageData))))
-    await store.receive(.updateImage("breed1", .local("image1", localImageData)))
+    await store.send(.view(.fetchImage("breed1", "image1")))
+    await store.receive(.internal(.imageInfoLoaded("breed1", .success(.local("image1", localImageData)))))
+    await store.receive(.delegate(.didUpdateImage("breed1", .local("image1", localImageData))))
   }
 
   func testFetchImage_WhenLocalImageDoesNotExist() async {
@@ -29,25 +29,27 @@ final class FetchImageFeatureTests: XCTestCase {
       remoteImageData: .success(remoteData)
     )
 
-    await store.send(.fetchImage("breed1", "image1"))
-    await store.receive(.fetchRemoteImage("breed1", "image1"))
-    await store.receive(.handleImage("breed1", .success(imageInfo)))
-    await store.receive(.fetchRemoteImageData("breed1", "image1", "https://example.com/image.jpg"))
-    await store.receive(.handleImageData("breed1", "image1", .success(remoteData)))
-    await store.receive(.handleImage("breed1", .success(.local("image1", remoteData))))
-    await store.receive(.storeImageLocally("image1", remoteData))
-    await store.receive(.updateImage("breed1", .local("image1", remoteData)))
+    await store.send(.view(.fetchImage("breed1", "image1")))
+    await store.receive(.internal(.imageInfoLoaded("breed1", .success(imageInfo))))
+    await store.receive(.internal(.imageDataLoaded("breed1", "image1", .success(remoteData))))
+    await store.receive(.delegate(.didUpdateImage("breed1", .local("image1", remoteData))))
   }
 
   func testHandleRemoteImageData_Failure() async {
     let error = BreedSearchFeature.BreedSearchError.fetchImageFailed(.networkUnavailable)
     let failureType = BreedSearchFailureMessageHelper.makeFailure(for: error)
 
-    let store = await makeSUT(remoteImageData: .failure(error))
+    let imageInfo = ImageSource.remote("image1", "https://example.com/image.jpg")
+    let store = await makeSUT(
+      imageInfo: .success(imageInfo),
+      localImage: nil,
+      remoteImageData: .failure(error)
+    )
 
-    await store.send(.fetchRemoteImageData("breed1", "image1", "https://example.com/image.jpg"))
-    await store.receive(.handleImageData("breed1", "image1", .failure(error)))
-    await store.receive(.hadFailure(failureType))
+    await store.send(.view(.fetchImage("breed1", "image1")))
+    await store.receive(.internal(.imageInfoLoaded("breed1", .success(imageInfo))))
+    await store.receive(.internal(.imageDataLoaded("breed1", "image1", .failure(error))))
+    await store.receive(.delegate(.didFail(failureType)))
   }
 
 }

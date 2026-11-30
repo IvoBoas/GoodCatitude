@@ -5,11 +5,12 @@
 //  Created by Ivo Vilas Boas  on 15/12/2024.
 //
 
-import Foundation
 import ComposableArchitecture
+import Foundation
 
 @Reducer
 struct FetchBreedsDomain {
+  @Dependency(\.breedSearchEnvironment) var environment
 
   struct State: Equatable {
     let pageLimit: Int = 12
@@ -19,90 +20,64 @@ struct FetchBreedsDomain {
     var fetchingLocal = false
 
     var canLoadNextPage: Bool {
-      return hasMorePages && !isLoading
+      hasMorePages && !isLoading
     }
   }
 
-  enum Action: Equatable {
-    case resetPagination
-    case fetchNextPage
-    case handleBreedsResponse(Result<[CatBreed], BreedSearchFeature.BreedSearchError>)
-    case handleLocalBreeds([CatBreed])
+  enum Action: ViewAction, Equatable {
+    enum ViewAction: Equatable {
+      case resetPagination
+      case fetchNextPage
+    }
 
-    case fetchedBreeds([CatBreed])
-    case hadFailure(FailureType)
+    enum InternalAction: Equatable {
+      case breedsLoaded(Result<[CatBreed], BreedSearchFeature.BreedSearchError>)
+      case localBreedsLoaded([CatBreed])
+    }
+
+    enum DelegateAction: Equatable {
+      case didFetchBreeds([CatBreed])
+      case didFail(FailureType)
+    }
+
+    case view(ViewAction)
+    case `internal`(InternalAction)
+    case delegate(DelegateAction)
   }
-
-  @Dependency(\.breedSearchEnvironment) var environment
 
   var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
-      case .resetPagination:
-        return resetPagination(&state)
-
-      case .fetchNextPage:
-        return fetchNextPage(&state)
-
-      case .handleBreedsResponse(let breeds):
-        return handleBreedsResponse(&state, result: breeds)
-
-      case .handleLocalBreeds(let breeds):
-        return handleLocalBreeds(&state, breeds: breeds)
-
-      case .fetchedBreeds, .hadFailure:
-        return .none
+      case let .view(action): viewBody(action, state: &state)
+      case let .internal(action): internalBody(action, state: &state)
+      case .delegate: .none
       }
     }
   }
-
 }
 
-extension FetchBreedsDomain {
+// MARK: Bodies
+private extension FetchBreedsDomain {
+  func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case .resetPagination:
+      state.currentPage = 0
+      state.hasMorePages = true
+      state.isLoading = false
+      state.fetchingLocal = false
 
-  private func resetPagination(
-    _ state: inout State
-  ) -> Effect<Action> {
-    state.currentPage = 0
-    state.hasMorePages = true
-    state.isLoading = false
-    state.fetchingLocal = false
-
-    return .none
-  }
-
-  private func fetchNextPage(
-    _ state: inout State
-  ) -> Effect<Action> {
-    guard state.canLoadNextPage else {
       return .none
-    }
 
-    state.isLoading = true
-
-    if state.fetchingLocal {
-      return .run { [page = state.currentPage, limit = state.pageLimit] send in
-        let breeds = await environment.fetchLocalBreeds(page, limit)
-
-        await send(.handleLocalBreeds(breeds))
-      }
-    } else {
-      return .run { [page = state.currentPage, limit = state.pageLimit] send in
-        let result = await environment.fetchBreeds(page, limit)
-
-        await send(.handleBreedsResponse(result))
-      }
+    case .fetchNextPage:
+      return fetchNextPage(state: &state)
     }
   }
 
-  private func handleBreedsResponse(
-    _ state: inout State,
-    result: Result<[CatBreed], BreedSearchFeature.BreedSearchError>
-  ) -> Effect<Action> {
-    state.isLoading = false
+  func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .breedsLoaded(.success(breeds)), let .localBreedsLoaded(breeds):
+      state.isLoading = false
 
-    switch result {
-    case .success(let breeds):
       guard !breeds.isEmpty else {
         state.hasMorePages = false
 
@@ -111,38 +86,37 @@ extension FetchBreedsDomain {
 
       state.currentPage += 1
 
-      return .send(.fetchedBreeds(breeds))
+      return .send(.delegate(.didFetchBreeds(breeds)))
 
-    case .failure(let error):
-      state.fetchingLocal = true
-
+    case let .breedsLoaded(.failure(error)):
       print("[FetchBreedsDomain] Failed to fetch breeds: \(error)")
 
-      let failure = BreedSearchFailureMessageHelper.makeFailure(for: error)
+      state.isLoading = false
+      state.fetchingLocal = true
 
       return .merge(
-        .send(.hadFailure(failure)),
-        .send(.fetchNextPage)
+        .send(.delegate(.didFail(BreedSearchFailureMessageHelper.makeFailure(for: error)))),
+        fetchNextPage(state: &state)
       )
     }
   }
+}
 
-  private func handleLocalBreeds(
-    _ state: inout State,
-    breeds: [CatBreed]
-  ) -> Effect<Action> {
-    state.isLoading = false
-
-    guard !breeds.isEmpty else {
-      state.hasMorePages = false
-
+// MARK: Effects
+private extension FetchBreedsDomain {
+  func fetchNextPage(state: inout State) -> EffectOf<Self> {
+    guard state.canLoadNextPage else {
       return .none
     }
 
-    state.currentPage += 1
+    state.isLoading = true
 
-    return .send(.fetchedBreeds(breeds))
+    return .run { [page = state.currentPage, limit = state.pageLimit, fetchingLocal = state.fetchingLocal] send in
+      if fetchingLocal {
+        await send(.internal(.localBreedsLoaded(await environment.fetchLocalBreeds(page, limit))))
+      } else {
+        await send(.internal(.breedsLoaded(await environment.fetchBreeds(page, limit))))
+      }
+    }
   }
-
 }
-

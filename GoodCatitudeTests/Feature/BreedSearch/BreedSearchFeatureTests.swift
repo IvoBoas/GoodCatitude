@@ -14,20 +14,20 @@ final class BreedSearchFeatureTests: XCTestCase {
   func testOnAppear_AlreadyHasData() async {
     let (store, _) = await makeSUT(breeds: TestsSeeds.breedSeedsRemote)
 
-    await store.send(.onAppear)
+    await store.send(.view(.onAppear))
   }
 
   func testOnAppear_WasSearching() async {
     let (store, _) = await makeSUT(searchQuery: "some query")
 
-    await store.send(.onAppear)
+    await store.send(.view(.onAppear))
   }
-  
+
   func testOnAppear_IsStarting() async {
     let (store, _) = await makeSUT()
 
-    await store.send(.onAppear)
-    await store.receive(.fetchBreedsDomain(.fetchNextPage)) { state in
+    await store.send(.view(.onAppear))
+    await store.receive(.fetchBreeds(.view(.fetchNextPage))) { state in
       state.fetchBreedsState.isLoading = true
     }
 
@@ -43,15 +43,14 @@ final class BreedSearchFeatureTests: XCTestCase {
       )
     )
 
-    await store.send(.reload)
-    await store.receive(.handleSearchQuery)
-    await store.receive(.fetchBreedsDomain(.resetPagination)) { state in
+    await store.send(.view(.reload))
+    await store.receive(.fetchBreeds(.view(.resetPagination))) { state in
       state.fetchBreedsState.isLoading = false
       state.fetchBreedsState.hasMorePages = true
       state.fetchBreedsState.currentPage = 0
     }
 
-    await store.receive(.fetchBreedsDomain(.fetchNextPage)) { state in
+    await store.receive(.fetchBreeds(.view(.fetchNextPage))) { state in
       state.fetchBreedsState.isLoading = true
     }
 
@@ -61,21 +60,20 @@ final class BreedSearchFeatureTests: XCTestCase {
   func testReload_SearchQueryHasValue() async {
     let (store, _) = await makeSUT(searchQuery: "Siamese")
 
-    await store.send(.reload)
-    await store.receive(.handleSearchQuery)
-    await store.receive(.fetchBreedsDomain(.resetPagination))
-    await store.receive(.searchBreedsDomain(.searchBreed("Siamese"))) { state in
+    await store.send(.view(.reload))
+    await store.receive(.fetchBreeds(.view(.resetPagination)))
+    await store.receive(.searchBreeds(.view(.searchBreed("Siamese")))) { state in
       state.searchBreedsState.isLoading = true
     }
 
     await MainActor.run { store.exhaustivity = .off }
   }
 
-  func testFetchNextPageIfLast_WithEmptyBreeds() async {
+  func testBreedAppeared_WithEmptyBreeds() async {
     let (store, _) = await makeSUT()
 
-    await store.send(.fetchNextPageIfLast(id: "1"))
-    await store.receive(\.fetchBreedsDomain.fetchNextPage) { state in
+    await store.send(.view(.breedAppeared(id: "1")))
+    await store.receive(\.fetchBreeds.view.fetchNextPage) { state in
       state.fetchBreedsState.isLoading = true
     }
 
@@ -83,67 +81,68 @@ final class BreedSearchFeatureTests: XCTestCase {
 
     let breeds = TestsSeeds.breedSeedsLoading
 
-    await store.receive(.fetchBreedsDomain(.fetchedBreeds(breeds)))
+    await store.receive(.fetchBreeds(.delegate(.didFetchBreeds(breeds))))
 
     for breed in breeds {
-      await store.receive(.fetchImageDomain(.fetchImage(breed.id, breed.id)))
+      await store.receive(.fetchImage(.view(.fetchImage(breed.id, breed.id))))
     }
 
-    await store.receive(.localStorageDomain(.storeBreedsLocally(breeds)))
+    await store.receive(.localStorage(.view(.storeBreeds(breeds))))
   }
 
-  func testFetchNextPageIfLast_WithMatchingId() async {
+  func testBreedAppeared_WithMatchingId() async {
     let breed = CatBreed(id: "0", name: "Persian", image: .remote("0", "0"))
     let (store, _) = await makeSUT(breeds: [breed])
 
-    await store.send(.fetchNextPageIfLast(id: "0"))
-    await store.receive(.fetchBreedsDomain(.fetchNextPage)) { state in
+    await store.send(.view(.breedAppeared(id: "0")))
+    await store.receive(.fetchBreeds(.view(.fetchNextPage))) { state in
       state.fetchBreedsState.isLoading = true
     }
 
     await MainActor.run { store.exhaustivity = .off }
 
     let breeds = TestsSeeds.breedSeedsLoading
-    await store.receive(.fetchBreedsDomain(.fetchedBreeds(breeds))) { state in
+    await store.receive(.fetchBreeds(.delegate(.didFetchBreeds(breeds)))) { state in
       state.breeds = [breed] + TestsSeeds.breedSeedsLoading
     }
   }
 
-  func testFetchNextPageIfLast_WithNonMatchingId() async {
+  func testBreedAppeared_WithNonMatchingId() async {
     let (store, _) = await makeSUT(breeds: TestsSeeds.breedSeedsLoading)
 
-    await store.send(.fetchNextPageIfLast(id: "1"))
+    await store.send(.view(.breedAppeared(id: "1")))
   }
 
-  func testUpdateSearchQuery_SameQuery() async {
-    let query = "some query"
-    let (store, _) = await makeSUT(searchQuery: query)
+  func testFavouriteTapped_UpdatesBreedAndNotifiesParent() async {
+    let (store, _) = await makeSUT(breeds: TestsSeeds.breedSeedsRemote)
 
-    await store.send(.updateSearchQueryDebounced(query))
+    await store.send(.view(.favouriteTapped(id: "1", isFavourite: true))) { state in
+      state.breeds[0].isFavourite = true
+    }
+
+    await store.receive(.delegate(.didToggleFavourite(id: "1", isFavourite: true)))
   }
 
-  func testUpdateSearchQuery_EmptyQuery() async {
+  func testSearchQueryBinding_EmptyQuery() async {
     let (store, clock) = await makeSUT(
       breeds: TestsSeeds.breedSeedsRemote,
       searchQuery: "some query"
     )
 
-    await store.send(.updateSearchQueryDebounced("")) { state in
+    await store.send(.binding(.set(\.searchQuery, ""))) { state in
       state.searchQuery = ""
     }
 
-    await MainActor.run { store.exhaustivity = .off }
     await clock.advance(by: .milliseconds(150))
 
-    await store.receive(\.handleSearchQuery) { state in
-      state.fetchBreedsState.hasMorePages = true
-      state.fetchBreedsState.currentPage = 0
+    await store.receive(.internal(.searchQueryDebounced)) { state in
       state.breeds = []
     }
 
-    await store.receive(.fetchBreedsDomain(.fetchNextPage)) { state in
+    await store.receive(.fetchBreeds(.view(.resetPagination)))
+
+    await store.receive(.fetchBreeds(.view(.fetchNextPage))) { state in
       state.fetchBreedsState.isLoading = true
-      state.alert = nil
     }
 
     await MainActor.run { store.exhaustivity = .off }

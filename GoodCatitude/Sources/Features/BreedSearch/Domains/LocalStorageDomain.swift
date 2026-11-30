@@ -5,72 +5,72 @@
 //  Created by Ivo Vilas Boas  on 15/12/2024.
 //
 
-import Foundation
 import ComposableArchitecture
+import Foundation
 
 @Reducer
 struct LocalStorageDomain {
-
-  struct State: Equatable {
-    
-  }
-
-  enum Action: Equatable {
-    case storeBreedsLocally([CatBreed])
-    case handleStoreResult(EmptyResult<CrudError>)
-    
-    case hadFailure(FailureType)
-  }
-
   @Dependency(\.breedSearchEnvironment) var environment
+
+  struct State: Equatable {}
+
+  enum Action: ViewAction, Equatable {
+    enum ViewAction: Equatable {
+      case storeBreeds([CatBreed])
+    }
+
+    enum InternalAction: Equatable {
+      case storeResult(EmptyResult<CrudError>)
+    }
+
+    enum DelegateAction: Equatable {
+      case didFail(FailureType)
+    }
+
+    case view(ViewAction)
+    case `internal`(InternalAction)
+    case delegate(DelegateAction)
+  }
 
   var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
-      case .storeBreedsLocally(let breeds):
-        return storeBreedsLocally(&state, breeds: breeds)
-
-      case .handleStoreResult(let result):
-        return handleStoreResult(&state, result: result)
-
-      case .hadFailure(let failure):
-        return .none
+      case let .view(action): viewBody(action, state: &state)
+      case let .internal(action): internalBody(action, state: &state)
+      case .delegate: .none
       }
     }
   }
-
 }
 
-extension LocalStorageDomain {
-
-  private func storeBreedsLocally(
-    _ state: inout State,
-    breeds: [CatBreed]
-  ) -> Effect<Action> {
-    return .run { send in
-      let result = await environment.storeBreedsLocally(breeds)
-
-      await send(.handleStoreResult(result))
+// MARK: Bodies
+private extension LocalStorageDomain {
+  func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .storeBreeds(breeds): storeBreeds(breeds)
     }
   }
 
-  private func handleStoreResult(
-    _ state: inout State,
-    result: EmptyResult<CrudError>
-  ) -> Effect<Action> {
-    switch result {
-    case .success:
+  func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case .storeResult(.success):
       return .none
 
-    case .error(let error):
+    case let .storeResult(.error(error)):
       print("[LocalStorageDomain] Failed to store breeds: \(error)")
 
-      let failure = BreedSearchFailureMessageHelper.makeFailure(
-        for: .storeBreedsFailed(error)
-      )
-
-      return .send(.hadFailure(failure))
+      return .send(.delegate(.didFail(BreedSearchFailureMessageHelper.makeFailure(for: .storeBreedsFailed(error)))))
     }
   }
+}
 
+// MARK: Effects
+private extension LocalStorageDomain {
+  func storeBreeds(_ breeds: [CatBreed]) -> EffectOf<Self> {
+    .run { send in
+      let result = await environment.storeBreedsLocally(breeds)
+
+      await send(.internal(.storeResult(result)))
+    }
+  }
 }

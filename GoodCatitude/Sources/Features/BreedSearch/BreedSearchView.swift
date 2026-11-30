@@ -5,11 +5,11 @@
 //  Created by Ivo Vilas Boas  on 12/12/2024.
 //
 
-import SwiftUI
 import ComposableArchitecture
+import SwiftUI
 
+@ViewAction(for: BreedSearchFeature.self)
 struct BreedSearchView: View {
-
   @Bindable var store: StoreOf<BreedSearchFeature>
 
   private let gridColumns: [GridItem] = Array(
@@ -18,70 +18,57 @@ struct BreedSearchView: View {
   )
 
   var body: some View {
-    WithViewStore(store, observe: { $0 }) { viewStore in
-      VStack(spacing: 16) {
-        TextField(
-          "Search breeds",
-          text: viewStore.binding(
-            get: \.searchQuery,
-            send: { .updateSearchQueryDebounced($0) }
-          )
-        )
+    VStack(spacing: 16) {
+      TextField("Search breeds", text: $store.searchQuery)
         .textFieldStyle(.roundedBorder)
         .autocorrectionDisabled()
         .padding(horizontal: 24)
 
-        ScrollView {
-          LazyVGrid(columns: gridColumns, spacing: 16) {
-            ForEach(viewStore.breeds, id: \.id) { breed in
-              BreedItemView(breed: breed, viewStore: viewStore)
+      ScrollView {
+        LazyVGrid(columns: gridColumns, spacing: 16) {
+          ForEach(store.breeds) { breed in
+            BreedItemView(breed: breed) {
+              send(.favouriteTapped(id: breed.id, isFavourite: !breed.isFavourite))
             }
-          }
-          .padding(
-            leading: 24,
-            bottom: 24,
-            trailing: 24
-          )
-
-          if viewStore.isLoading {
-            ProgressView()
+            .onAppear { send(.breedAppeared(id: breed.id)) }
           }
         }
-        .scrollIndicators(.hidden)
-        .refreshable { viewStore.send(.reload) }
-      }
-      .onAppear {
-        viewStore.send(.onAppear)
-      }
-      .alert($store.scope(state: \.alert, action: \.alert))
-    }
-  }
+        .padding(
+          leading: 24,
+          bottom: 24,
+          trailing: 24
+        )
 
+        if store.isLoading {
+          ProgressView()
+        }
+      }
+      .scrollIndicators(.hidden)
+      .refreshable { send(.reload) }
+    }
+    .onAppear { send(.onAppear) }
+    .alert($store.scope(state: \.alert, action: \.alert))
+  }
 }
 
 private struct BreedItemView: View {
-
   let breed: CatBreed
-  let viewStore: ViewStoreOf<BreedSearchFeature>
+  let onFavouriteTapped: () -> Void
 
   var body: some View {
-    NavigationLink(state: BreedDetailsFeature.State(breed: breed)) {
+    NavigationLink(state: AppFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
       CatBreedEntryView(breed: breed, showLifespan: false)
         .frame(maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topTrailing) {
-          Button { viewStore.send(.toggleFavourite(breed.id, to: !breed.isFavourite)) } label: {
+          Button(action: onFavouriteTapped) {
             Image(systemName: breed.isFavourite ? "heart.fill" : "heart")
               .foregroundStyle(.red)
               .padding(4)
           }
         }
-        .onAppear {
-          viewStore.send(.fetchNextPageIfLast(id: breed.id))
-        }
     }
     .buttonStyle(.borderless)
   }
-
 }
 
 #Preview {

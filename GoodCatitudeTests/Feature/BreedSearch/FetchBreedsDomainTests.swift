@@ -18,7 +18,7 @@ final class FetchBreedsDomainTests: XCTestCase {
       isLoading: false
     )
 
-    await store.send(.resetPagination) {
+    await store.send(.view(.resetPagination)) {
       $0.currentPage = 0
       $0.hasMorePages = true
       $0.isLoading = false
@@ -29,26 +29,26 @@ final class FetchBreedsDomainTests: XCTestCase {
     let store = await makeSUT()
     let breeds = TestsSeeds.breedSeedsLoading
 
-    await store.send(.fetchNextPage) {
+    await store.send(.view(.fetchNextPage)) {
       $0.isLoading = true
     }
 
-    await store.receive(.handleBreedsResponse(.success(breeds))) { state in
+    await store.receive(.internal(.breedsLoaded(.success(breeds)))) { state in
       state.isLoading = false
       state.currentPage = 1
     }
 
-    await store.receive(.fetchedBreeds(breeds))
+    await store.receive(.delegate(.didFetchBreeds(breeds)))
   }
 
   func testHandleBreedsResponse_EmptyResult() async {
     let store = await makeSUT { return .success([]) }
 
-    await store.send(.fetchNextPage) { state in
+    await store.send(.view(.fetchNextPage)) { state in
       state.isLoading = true
     }
 
-    await store.receive(.handleBreedsResponse(.success([]))) { state in
+    await store.receive(.internal(.breedsLoaded(.success([])))) { state in
       state.isLoading = false
       state.hasMorePages = false
     }
@@ -60,41 +60,35 @@ final class FetchBreedsDomainTests: XCTestCase {
 
     let store = await makeSUT { return .failure(error) }
 
-    await store.send(.fetchNextPage) { state in
+    await store.send(.view(.fetchNextPage)) { state in
       state.isLoading = true
     }
 
-    await store.receive(.handleBreedsResponse(.failure(error))) { state in
-      state.isLoading = false
+    await store.receive(.internal(.breedsLoaded(.failure(error)))) { state in
       state.fetchingLocal = true
     }
 
-    await store.receive(.hadFailure(failure))
-
-    await store.receive(.fetchNextPage) { state in
-      state.isLoading = true
-    }
+    await store.receive(.delegate(.didFail(failure)))
 
     let breeds = TestsSeeds.breedSeedsLoading
-    await store.receive(.handleLocalBreeds(breeds)) { state in
+    await store.receive(.internal(.localBreedsLoaded(breeds))) { state in
       state.isLoading = false
       state.currentPage = 1
     }
 
-    await store.receive(.fetchedBreeds(breeds))
-
+    await store.receive(.delegate(.didFetchBreeds(breeds)))
   }
 
   func testFetchNextPage_IsAlreadyLoading() async {
     let store = await makeSUT(isLoading: true)
 
-    await store.send(.fetchNextPage)
+    await store.send(.view(.fetchNextPage))
   }
 
   func testFetchNextPage_NoMorePages() async {
     let store = await makeSUT(hasMorePages: false)
 
-    await store.send(.fetchNextPage)
+    await store.send(.view(.fetchNextPage))
   }
 
 }

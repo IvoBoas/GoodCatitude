@@ -5,112 +5,92 @@
 //  Created by Ivo Vilas Boas  on 15/12/2024.
 //
 
-import Foundation
 import ComposableArchitecture
+import Foundation
 
 @Reducer
 struct SearchBreedsDomain {
+  @Dependency(\.breedSearchEnvironment) var environment
 
   struct State: Equatable {
     var isLoading = false
   }
 
-  enum Action: Equatable {
-    case searchBreed(String)
-    case searchBreedLocal(String)
-    case handleBreedsSearchResponse(_ query: String, Result<[CatBreed], BreedSearchFeature.BreedSearchError>)
-    case handleLocalBreedsSearch([CatBreed])
+  enum Action: ViewAction, Equatable {
+    enum ViewAction: Equatable {
+      case searchBreed(String)
+    }
 
-    case updateBreeds([CatBreed])
-    case hadFailure(FailureType)
+    enum InternalAction: Equatable {
+      case searchResponse(_ query: String, Result<[CatBreed], BreedSearchFeature.BreedSearchError>)
+      case localSearchResponse([CatBreed])
+    }
+
+    enum DelegateAction: Equatable {
+      case didUpdateBreeds([CatBreed])
+      case didFail(FailureType)
+    }
+
+    case view(ViewAction)
+    case `internal`(InternalAction)
+    case delegate(DelegateAction)
   }
-
-  @Dependency(\.breedSearchEnvironment) var environment
 
   var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
-      case .searchBreed(let query):
-        return searchBreed(&state, query: query)
-
-      case .searchBreedLocal(let query):
-        return searchBreedLocal(&state, query: query)
-
-      case .handleBreedsSearchResponse(let query, let result):
-        return handleBreedsSearchResponse(&state, query: query, result: result)
-
-      case .handleLocalBreedsSearch(let breeds):
-        return handleLocalBreedsSearchResponse(&state, breeds: breeds)
-
-      case .updateBreeds, .hadFailure:
-        return .none
+      case let .view(action): viewBody(action, state: &state)
+      case let .internal(action): internalBody(action, state: &state)
+      case .delegate: .none
       }
     }
   }
-
 }
 
-extension SearchBreedsDomain {
+// MARK: Bodies
+private extension SearchBreedsDomain {
+  func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .searchBreed(query):
+      state.isLoading = true
 
-  private func searchBreed(
-    _ state: inout State,
-    query: String
-  ) -> Effect<Action> {
-    state.isLoading = true
-
-    return .run { send in
-      let result = await environment.searchBreeds(query)
-
-      await send(.handleBreedsSearchResponse(query, result))
+      return search(query: query)
     }
   }
 
-  private func searchBreedLocal(
-    _ state: inout State,
-    query: String
-  ) -> Effect<Action> {
-    state.isLoading = true
+  func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .searchResponse(_, .success(breeds)), let .localSearchResponse(breeds):
+      state.isLoading = false
 
-    return .run { send in
-      let breeds = await environment.searchBreedsLocally(query)
+      return .send(.delegate(.didUpdateBreeds(breeds)))
 
-      await send(.handleLocalBreedsSearch(breeds))
-    }
-  }
-
-  private func handleBreedsSearchResponse(
-    _ state: inout State,
-    query: String,
-    result: Result<[CatBreed], BreedSearchFeature.BreedSearchError>
-  ) -> Effect<Action> {
-    state.isLoading = false
-
-    switch result {
-    case .success(let breeds):
-      return .send(.updateBreeds(breeds))
-
-    case .failure(let error):
+    case let .searchResponse(query, .failure(error)):
       print("[SearchBreedsDomain] Failed to search breeds: \(error)")
 
-      let failure = BreedSearchFailureMessageHelper.makeFailure(for: error)
-
       return .merge(
-        .send(.hadFailure(failure)),
-        .send(.searchBreedLocal(query))
+        .send(.delegate(.didFail(BreedSearchFailureMessageHelper.makeFailure(for: error)))),
+        searchLocally(query: query)
       )
     }
   }
-
-  private func handleLocalBreedsSearchResponse(
-    _ state: inout State,
-    breeds: [CatBreed]
-  ) -> Effect<Action> {
-    state.isLoading = false
-
-    return .send(.updateBreeds(breeds))
-  }
-
 }
 
+// MARK: Effects
+private extension SearchBreedsDomain {
+  func search(query: String) -> EffectOf<Self> {
+    .run { send in
+      let result = await environment.searchBreeds(query)
 
+      await send(.internal(.searchResponse(query, result)))
+    }
+  }
 
+  func searchLocally(query: String) -> EffectOf<Self> {
+    .run { send in
+      let breeds = await environment.searchBreedsLocally(query)
+
+      await send(.internal(.localSearchResponse(breeds)))
+    }
+  }
+}

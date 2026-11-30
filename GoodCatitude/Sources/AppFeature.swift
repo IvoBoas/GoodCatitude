@@ -5,13 +5,11 @@
 //  Created by Ivo Vilas Boas  on 15/12/2024.
 //
 
-import Foundation
 import ComposableArchitecture
-import SwiftUI
+import Foundation
 
 @Reducer
 struct AppFeature {
-
   enum Tab: String {
     case breeds = "Breeds"
     case favourites = "Favourites"
@@ -20,81 +18,84 @@ struct AppFeature {
   @ObservableState
   struct State: Equatable {
     var selectedTab: Tab = .breeds
-    var searchState = BreedSearchFeature.State()
-    var favouritesState = FavouriteBreedsFeature.State()
-    var path = StackState<BreedDetailsFeature.State>()
+    var search = BreedSearchFeature.State()
+    var favourites = FavouriteBreedsFeature.State()
+    var path = StackState<Path.State>()
   }
 
-  enum Action: Equatable {
-    case tabSelected(Tab)
-    case path(StackActionOf<BreedDetailsFeature>)
+  enum Action: BindableAction {
+    case binding(BindingAction<State>)
+    case path(StackActionOf<Path>)
 
-    case searchAction(BreedSearchFeature.Action)
-    case favouritesAction(FavouriteBreedsFeature.Action)
-    case detailsAction(BreedDetailsFeature.Action)
+    case search(BreedSearchFeature.Action)
+    case favourites(FavouriteBreedsFeature.Action)
+  }
+
+  @Reducer
+  enum Path {
+    case details(BreedDetailsFeature)
   }
 
   var body: some ReducerOf<Self> {
-    Scope(state: \.searchState, action: \.searchAction) {
+    BindingReducer()
+
+    Scope(state: \.search, action: \.search) {
       BreedSearchFeature()
     }
 
-    Scope(state: \.favouritesState, action: \.favouritesAction) {
+    Scope(state: \.favourites, action: \.favourites) {
       FavouriteBreedsFeature()
     }
 
     Reduce { state, action in
       switch action {
-      case .tabSelected(let tab):
-        state.selectedTab = tab
-
-        return .none
-
-      case .path(.element(let id, .propagateChanges)):
-        return propagateFavouriteBreedAction(&state, pathId: id)
-
-      case .searchAction(.toggleFavourite(let id, let value)):
-        return .send(.favouritesAction(.toggleFavourite(id, value)))
-
-      case .favouritesAction(.handleFavourites(let favourites)):
-        state.searchState.breeds = state.searchState.breeds.map { breed in
-          var updated = breed
-
-          updated.isFavourite = favourites.contains { $0.id == breed.id }
-
-          return updated
-        }
-
-        return .none
-
-      case .searchAction, .detailsAction, .favouritesAction, .path:
-        return .none
+      case let .search(.delegate(action)): searchBody(action, state: &state)
+      case let .favourites(.delegate(action)): favouritesBody(action, state: &state)
+      case let .path(action): pathBody(action, state: &state)
+      case .binding, .search, .favourites: .none
       }
     }
-    .forEach(\.path, action: \.path) {
-      BreedDetailsFeature()
-    }
+    .forEach(\.path, action: \.path)
   }
-
 }
 
-extension AppFeature {
+extension AppFeature.Path.State: Equatable {}
 
-  private func propagateFavouriteBreedAction(
-    _ state: inout State,
-    pathId: StackElementID
-  ) -> Effect<Action> {
-    guard let detailsState = state.path[id: pathId] else {
-      return .none
+// MARK: Bodies
+private extension AppFeature {
+  func searchBody(_ action: BreedSearchFeature.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .didToggleFavourite(id, isFavourite):
+      .send(.favourites(.view(.favouriteTapped(id: id, isFavourite: isFavourite))))
     }
-
-    if let index = state.searchState.breeds.firstIndex(where: { $0.id == detailsState.breed.id }) {
-      let value = detailsState.breed.isFavourite
-
-      state.searchState.breeds[index].isFavourite = value
-    }
-
-    return .send(.favouritesAction(.reloadFavourites))
   }
 
+  func favouritesBody(_ action: FavouriteBreedsFeature.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .didUpdateFavourites(favourites):
+      for index in state.search.breeds.indices {
+        state.search.breeds[index].isFavourite = favourites.contains { $0.id == state.search.breeds[index].id }
+      }
+
+      return .none
+    }
+  }
+
+  func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .element(id, .details(.delegate(.didUpdateFavourite))):
+      guard case let .details(details) = state.path[id: id] else {
+        return .none
+      }
+
+      if let index = state.search.breeds.firstIndex(where: { $0.id == details.breed.id }) {
+        state.search.breeds[index].isFavourite = details.breed.isFavourite
+      }
+
+      return .send(.favourites(.view(.reload)))
+
+    default:
+      return .none
+    }
+  }
 }

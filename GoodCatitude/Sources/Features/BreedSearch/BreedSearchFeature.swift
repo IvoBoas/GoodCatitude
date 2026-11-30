@@ -5,19 +5,18 @@
 //  Created by Ivo Vilas Boas  on 12/12/2024.
 //
 
-import Foundation
 import ComposableArchitecture
+import Foundation
 
 @Reducer
 struct BreedSearchFeature {
+  @Dependency(\.continuousClock) var clock
 
   @ObservableState
   struct State: Equatable {
-
-    @Presents var alert: AlertState<Action.Alert>?
-
     var breeds: [CatBreed] = []
     var searchQuery: String = ""
+    @Presents var alert: AlertState<Action.AlertAction>?
 
     var fetchBreedsState = FetchBreedsDomain.State()
     var fetchImageState = FetchImageFeature.State()
@@ -27,26 +26,40 @@ struct BreedSearchFeature {
     var isLoading: Bool {
       fetchBreedsState.isLoading || searchBreedsState.isLoading
     }
+
+    func isLastBreed(id: String) -> Bool {
+      breeds.last?.id == id || breeds.isEmpty
+    }
   }
 
-  enum Action: Equatable {
-    case onAppear
-    case reload
-    case fetchNextPageIfLast(id: String)
-    case updateSearchQueryDebounced(String)
-    case handleSearchQuery
-    case toggleFavourite(_ id: String, to: Bool)
-
-    case fetchBreedsDomain(FetchBreedsDomain.Action)
-    case fetchImageDomain(FetchImageFeature.Action)
-    case searchBreedsDomain(SearchBreedsDomain.Action)
-    case localStorageDomain(LocalStorageDomain.Action)
-
-    case alert(PresentationAction<Alert>)
-
-    enum Alert: Equatable {
-
+  enum Action: ViewAction, BindableAction, Equatable {
+    enum ViewAction: Equatable {
+      case onAppear
+      case reload
+      case breedAppeared(id: String)
+      case favouriteTapped(id: String, isFavourite: Bool)
     }
+
+    enum InternalAction: Equatable {
+      case searchQueryDebounced
+    }
+
+    enum DelegateAction: Equatable {
+      case didToggleFavourite(id: String, isFavourite: Bool)
+    }
+
+    enum AlertAction: Equatable {}
+
+    case view(ViewAction)
+    case `internal`(InternalAction)
+    case delegate(DelegateAction)
+    case alert(PresentationAction<AlertAction>)
+    case binding(BindingAction<State>)
+
+    case fetchBreeds(FetchBreedsDomain.Action)
+    case fetchImage(FetchImageFeature.Action)
+    case searchBreeds(SearchBreedsDomain.Action)
+    case localStorage(LocalStorageDomain.Action)
   }
 
   enum BreedSearchError: Error, Equatable {
@@ -55,259 +68,173 @@ struct BreedSearchFeature {
     case storeBreedsFailed(CrudError)
   }
 
-  @Dependency(\.breedSearchEnvironment) var environment
-  @Dependency(\.continuousClock) var clock
-
   var body: some ReducerOf<Self> {
-    Scope(state: \.fetchBreedsState, action: \.fetchBreedsDomain) {
+    BindingReducer()
+
+    Scope(state: \.fetchBreedsState, action: \.fetchBreeds) {
       FetchBreedsDomain()
     }
 
-    Scope(state: \.fetchImageState, action: \.fetchImageDomain) {
+    Scope(state: \.fetchImageState, action: \.fetchImage) {
       FetchImageFeature()
     }
 
-    Scope(state: \.searchBreedsState, action: \.searchBreedsDomain) {
+    Scope(state: \.searchBreedsState, action: \.searchBreeds) {
       SearchBreedsDomain()
     }
 
-    Scope(state: \.localStorageState, action: \.localStorageDomain) {
+    Scope(state: \.localStorageState, action: \.localStorage) {
       LocalStorageDomain()
     }
 
     Reduce { state, action in
       switch action {
-      case .toggleFavourite(let id, let value):
-        if let index = state.breeds.firstIndex(where: { $0.id == id }) {
-          state.breeds[index].isFavourite = value
-        }
-
-        return .none
-
-      case .alert:
-        return .none
-
-      case .onAppear:
-        return onAppear(&state)
-
-      case .reload:
-        return reload(&state)
-
-      case .fetchNextPageIfLast(let id):
-        return fetchNextPageIfLast(&state, id: id)
-
-      case .updateSearchQueryDebounced(let query):
-        return updateSearchQueryDebounced(&state, query: query)
-
-      case .handleSearchQuery:
-        return handleSearchQuery(&state)
-
-      case .fetchBreedsDomain(let action):
-        return handleFetchBreedsDomainAction(&state, action: action)
-
-      case .fetchImageDomain(let action):
-        return handleFetchImageDomainAction(&state, action: action)
-
-      case .searchBreedsDomain(let action):
-        return handleSearchBreedsDomainAction(&state, action: action)
-
-      case .localStorageDomain(let action):
-        return handleLocalStorageDomainAction(&state, action: action)
+      case let .view(action): viewBody(action, state: &state)
+      case let .internal(action): internalBody(action, state: &state)
+      case let .binding(action): bindingBody(action, state: &state)
+      case let .fetchBreeds(.delegate(action)): fetchBreedsBody(action, state: &state)
+      case let .fetchImage(.delegate(action)): fetchImageBody(action, state: &state)
+      case let .searchBreeds(.delegate(action)): searchBreedsBody(action, state: &state)
+      case .delegate, .alert, .fetchBreeds, .fetchImage, .searchBreeds, .localStorage: .none
       }
     }
     .ifLet(\.$alert, action: \.alert)
   }
-
 }
 
-// MARK: Action Handlers
-extension BreedSearchFeature {
-
-  private func onAppear(
-    _ state: inout State
-  ) -> Effect<Action> {
-    if state.breeds.isEmpty && !state.isLoading && state.searchQuery.isEmpty {
-      return .send(.fetchBreedsDomain(.fetchNextPage))
-    }
-
-    return .none
-  }
-
-  private func reload(
-    _ state: inout State
-  ) -> Effect<Action> {
-    return .send(.handleSearchQuery)
-  }
-
-  private func fetchNextPageIfLast(
-    _ state: inout State,
-    id: String
-  ) -> Effect<Action> {
-    guard isLastBreed(state, id: id), state.searchQuery.isEmpty else {
-      return .none
-    }
-
-    return .send(.fetchBreedsDomain(.fetchNextPage))
-  }
-
-  private func handleSearchQuery(
-    _ state: inout State
-  ) -> Effect<Action> {
-    let query = state.searchQuery
-
-    state.breeds = []
-
-    return .merge(
-      .send(.fetchBreedsDomain(.resetPagination)),
-      .send(query.isEmpty ? .fetchBreedsDomain(.fetchNextPage) : .searchBreedsDomain(.searchBreed(query)))
-    )
-  }
-
-  private func updateSearchQueryDebounced(
-    _ state: inout State,
-    query: String
-  ) -> Effect<Action> {
-    guard query != state.searchQuery else {
-      return .none
-    }
-
-    state.searchQuery = query
-
-    return .run { send in
-      try await clock.sleep(for: .milliseconds(150))
-
-      await send(.handleSearchQuery)
-    }
-    .cancellable(id: "searchQuery", cancelInFlight: true)
-  }
-
-  // MARK: FetchBreedsDomain Action Handlers
-  private func handleFetchBreedsDomainAction(
-    _ state: inout State,
-    action: FetchBreedsDomain.Action
-  ) -> Effect<Action> {
+// MARK: Bodies
+private extension BreedSearchFeature {
+  func viewBody(_ action: Action.ViewAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case .resetPagination, .handleBreedsResponse, .handleLocalBreeds:
-      return .none
+    case .onAppear:
+      guard state.breeds.isEmpty, !state.isLoading, state.searchQuery.isEmpty else {
+        return .none
+      }
 
-    case .fetchNextPage:
+      return .send(.fetchBreeds(.view(.fetchNextPage)))
+
+    case .reload:
+      return search(state: &state)
+
+    case let .breedAppeared(id):
+      guard state.isLastBreed(id: id), state.searchQuery.isEmpty else {
+        return .none
+      }
+
       if state.fetchBreedsState.canLoadNextPage {
         state.alert = nil
       }
 
-      return .none
+      return .send(.fetchBreeds(.view(.fetchNextPage)))
 
-    case .fetchedBreeds(let breeds):
-      // Remove any possible duplicates
+    case let .favouriteTapped(id, isFavourite):
+      if let index = state.breeds.firstIndex(where: { $0.id == id }) {
+        state.breeds[index].isFavourite = isFavourite
+      }
+
+      return .send(.delegate(.didToggleFavourite(id: id, isFavourite: isFavourite)))
+    }
+  }
+
+  func internalBody(_ action: Action.InternalAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case .searchQueryDebounced: search(state: &state)
+    }
+  }
+
+  func bindingBody(_ action: BindingAction<State>, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case \.searchQuery: debounceSearch()
+    default: .none
+    }
+  }
+
+  func fetchBreedsBody(_ action: FetchBreedsDomain.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .didFetchBreeds(breeds):
       state.breeds += breeds.filter { newBreed in
         !state.breeds.contains { $0.id == newBreed.id }
       }
 
       return .merge(
-        fetchImagesForBreeds(breeds),
-        .send(.localStorageDomain(.storeBreedsLocally(breeds)))
+        fetchImages(for: breeds),
+        .send(.localStorage(.view(.storeBreeds(breeds))))
       )
 
-    case .hadFailure(let failure):
-      state.alert = AlertState {
-        TextState(failure.message)
-      } actions: { }
+    case let .didFail(failure):
+      state.alert = .failure(message: failure.message)
 
       return .none
     }
   }
 
-  // MARK: FetchImageDomain Action Handlers
-  private func handleFetchImageDomainAction(
-    _ state: inout State,
-    action: FetchImageFeature.Action
-  ) -> Effect<Action> {
+  func fetchImageBody(_ action: FetchImageFeature.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case .fetchImage, .handleImage, .fetchRemoteImage,
-        .handleImageData, .storeImageLocally, .fetchRemoteImageData:
-      return .none
-
-    case .updateImage(let breedId, let source):
+    case let .didUpdateImage(breedId, source):
       if let index = state.breeds.firstIndex(where: { $0.id == breedId }) {
         state.breeds[index].image = source
       }
 
       return .none
 
-    case .hadFailure:
+    case .didFail:
       return .none
     }
   }
 
-  // MARK: SearchBreedsDomain Action Handlers
-  private func handleSearchBreedsDomainAction(
-    _ state: inout State,
-    action: SearchBreedsDomain.Action
-  ) -> Effect<Action> {
+  func searchBreedsBody(_ action: SearchBreedsDomain.Action.DelegateAction, state: inout State) -> EffectOf<Self> {
     switch action {
-    case .searchBreed, .searchBreedLocal:
-      state.alert = nil
-
-      return .none
-
-    case .handleBreedsSearchResponse, .handleLocalBreedsSearch:
-      return .none
-
-    case .updateBreeds(let breeds):
+    case let .didUpdateBreeds(breeds):
       state.breeds = breeds
 
       return .merge(
-        fetchImagesForBreeds(breeds),
-        .send(.localStorageDomain(.storeBreedsLocally(breeds)))
+        fetchImages(for: breeds),
+        .send(.localStorage(.view(.storeBreeds(breeds))))
       )
 
-    case .hadFailure(let failure):
-      state.alert = AlertState {
-        TextState(failure.message)
-      } actions: { }
+    case let .didFail(failure):
+      state.alert = .failure(message: failure.message)
 
       return .none
     }
   }
-
-  // MARK: LocalStorageDomain Action Handlers
-  private func handleLocalStorageDomainAction(
-    _ state: inout State,
-    action: LocalStorageDomain.Action
-  ) -> Effect<Action> {
-    switch action {
-    case .storeBreedsLocally:
-      return .none
-
-    case .handleStoreResult:
-      return .none
-
-    case .hadFailure:
-      return .none
-    }
-  }
-
 }
 
-// MARK: Helpers
-extension BreedSearchFeature {
+// MARK: Effects
+private extension BreedSearchFeature {
+  func search(state: inout State) -> EffectOf<Self> {
+    let query = state.searchQuery
 
-  private func isLastBreed(_ state: State, id: String) -> Bool {
-    return state.breeds.last?.id == id || state.breeds.isEmpty
+    state.breeds = []
+    state.alert = nil
+
+    return .merge(
+      .send(.fetchBreeds(.view(.resetPagination))),
+      .send(query.isEmpty ? .fetchBreeds(.view(.fetchNextPage)) : .searchBreeds(.view(.searchBreed(query))))
+    )
   }
 
-  private func fetchImagesForBreeds(
-    _ breeds: [CatBreed]
-  ) -> Effect<Action> {
-    let fetchImageEffects: [Effect<Action>] = breeds.map {
-      return .send(
-        .fetchImageDomain(
-          .fetchImage($0.id, $0.referenceImageId)
-        )
-      )
+  func debounceSearch() -> EffectOf<Self> {
+    .run { send in
+      try await clock.sleep(for: .milliseconds(150))
+
+      await send(.internal(.searchQueryDebounced))
     }
-
-    return .merge(fetchImageEffects)
+    .cancellable(id: "searchQuery", cancelInFlight: true)
   }
 
+  func fetchImages(for breeds: [CatBreed]) -> EffectOf<Self> {
+    .merge(
+      breeds.map { EffectOf<Self>.send(.fetchImage(.view(.fetchImage($0.id, $0.referenceImageId)))) }
+    )
+  }
+}
+
+// MARK: Factory
+private extension AlertState where Action == BreedSearchFeature.Action.AlertAction {
+  static func failure(message: String) -> Self {
+    AlertState {
+      TextState(message)
+    }
+  }
 }
