@@ -104,6 +104,7 @@ private extension BreedDetailsView {
 				Text(store.breed.name)
 					.font(.system(size: nameFontSize, weight: .bold))
 					.foregroundStyle(.primary)
+					.accessibilityIdentifier(.breedDetails(.name))
 
 				if let originText = store.breed.originText {
 					Text(originText)
@@ -131,6 +132,8 @@ private extension BreedDetailsView {
 		.buttonStyle(.plain)
 		.sensoryFeedback(.impact(weight: .light), trigger: store.breed.isFavorite)
 		.accessibilityLabel(store.breed.isFavorite ? "Remove from favorites" : "Add to favorites")
+		.accessibilityAddTraits(store.breed.isFavorite ? .isSelected : [])
+		.accessibilityIdentifier(.breedDetails(.favoriteButton))
 	}
 }
 
@@ -259,6 +262,7 @@ private extension BreedDetailsView {
 						}
 						.buttonStyle(.plain)
 						.accessibilityLabel("Photo")
+						.accessibilityIdentifier(.breedDetails(.photo))
 					}
 				}
 				.clipShape(.rect(cornerRadius: .radiusCard))

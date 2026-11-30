@@ -10,6 +10,10 @@ import SwiftUI
 
 @main
 struct GoodCatitudeApp: App {
+  init() {
+    UITestingEnvironment.prepareDependenciesIfNeeded()
+  }
+
   var body: some Scene {
     WindowGroup {
       AppView(

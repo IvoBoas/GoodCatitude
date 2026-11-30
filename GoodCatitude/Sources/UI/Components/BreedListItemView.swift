@@ -51,6 +51,8 @@ struct BreedListItemView: View {
 		.contentShape(.rect)
 		.onTapGesture { onAction(.card) }
 		.sensoryFeedback(.impact(weight: .light), trigger: breed.isFavorite)
+		.accessibilityElement(children: .contain)
+		.accessibilityIdentifier(.breedCard(.container(id: breed.id)))
 	}
 
 	private var favoriteButton: some View {
@@ -72,6 +74,9 @@ struct BreedListItemView: View {
 				)
 		}
 		.buttonStyle(.plain)
+		.accessibilityLabel(breed.isFavorite ? "Remove from favorites" : "Add to favorites")
+		.accessibilityAddTraits(breed.isFavorite ? .isSelected : [])
+		.accessibilityIdentifier(.breedCard(.favoriteButton(id: breed.id)))
 	}
 
 	private var placeholder: some View {

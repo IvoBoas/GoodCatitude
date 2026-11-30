@@ -8,12 +8,16 @@
 import CoreData
 
 struct PersistenceController {
-  static let shared = PersistenceController()
+  static let shared = PersistenceController(inMemory: UITestingEnvironment.isEnabled)
 
   let container: NSPersistentContainer
 
-  private init() {
+  private init(inMemory: Bool) {
     container = NSPersistentContainer(name: "GoodCatitude")
+
+    if inMemory {
+      container.persistentStoreDescriptions.first?.url = URL(fileURLWithPath: "/dev/null")
+    }
 
     container.loadPersistentStores { description, error in
       if let error = error {
