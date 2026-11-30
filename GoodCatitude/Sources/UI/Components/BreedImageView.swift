@@ -9,14 +9,14 @@ import ComposableArchitecture
 import SwiftUI
 
 struct BreedImageView<Placeholder: View>: View {
+	@Dependency(\.imageLoader) private var imageLoader
+	@Environment(\.displayScale) private var displayScale
+	@State private var loaded: (imageId: String, image: UIImage)?
+
 	let imageId: String?
 	let pointSize: CGFloat
 	let contentMode: ContentMode
 	let placeholder: Placeholder
-
-	@Dependency(\.imageLoader) private var imageLoader
-	@Environment(\.displayScale) private var displayScale
-	@State private var loaded: (imageId: String, image: UIImage)?
 
 	init(
 		imageId: String?,
@@ -33,6 +33,7 @@ struct BreedImageView<Placeholder: View>: View {
 	var body: some View {
 		content
 			.task(id: imageId) { await loadImage() }
+			.animation(.contentTransition, value: loaded?.imageId)
 	}
 
 	@ViewBuilder
@@ -41,17 +42,20 @@ struct BreedImageView<Placeholder: View>: View {
 			Image(.defaultBreedAvatar)
 				.resizable()
 				.aspectRatio(contentMode: contentMode)
+				.transition(.opacity)
 		} else if let image {
 			Image(uiImage: image)
 				.resizable()
 				.aspectRatio(contentMode: contentMode)
+				.transition(.opacity)
 		} else {
 			placeholder
+				.transition(.opacity)
 		}
 	}
 }
 
-// MARK: - Helpers
+// MARK: Helpers
 private extension BreedImageView {
 	var maxPixelSize: CGFloat {
 		pointSize * displayScale
@@ -73,6 +77,11 @@ private extension BreedImageView {
 
 		loaded = (imageId, image)
 	}
+}
+
+// MARK: - Constants
+private extension Animation {
+	static let contentTransition: Self = .easeOut(duration: 0.25)
 }
 
 // MARK: - Preview

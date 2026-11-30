@@ -50,6 +50,7 @@ struct BreedListItemView: View {
 		}
 		.contentShape(.rect)
 		.onTapGesture { onAction(.card) }
+		.sensoryFeedback(.impact(weight: .light), trigger: breed.isFavorite)
 	}
 
 	private var favoriteButton: some View {
