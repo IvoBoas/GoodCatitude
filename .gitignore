@@ -1,1 +1,5 @@
 GoodCatitude/Resources/Config/Secrets.xcconfig
+
+# Xcode user data
+xcuserdata/
+GoodCatitude.xcodeproj/project.xcworkspace/xcuserdata/*

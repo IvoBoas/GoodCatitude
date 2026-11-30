@@ -237,7 +237,6 @@ private extension BreedSearchFeature {
   func debounceSearch() -> EffectOf<Self> {
     .run { send in
       try await clock.sleep(for: .milliseconds(150))
-
       await send(.internal(.searchQueryDebounced))
     }
     .cancellable(id: CancelID.searchQuery, cancelInFlight: true)
@@ -266,7 +265,6 @@ private extension BreedSearchFeature {
     case .local:
       return .run { send in
         let breeds = await breedStorageService.fetchBreeds(page: pagination.page, limit: pagination.limit)
-
         await send(.internal(.pageLoaded(breeds)))
       }
       .cancellable(id: CancelID.page, cancelInFlight: true)
@@ -284,15 +282,14 @@ private extension BreedSearchFeature {
 
   func searchStoredBreeds(query: String) -> EffectOf<Self> {
     .run { send in
-      await send(.internal(.searchLoaded(await breedStorageService.searchBreeds(query: query))))
+			let breeds = await breedStorageService.searchBreeds(query: query)
+      await send(.internal(.searchLoaded(breeds)))
     }
     .cancellable(id: CancelID.search, cancelInFlight: true)
   }
 
   func storeBreeds(_ breeds: [CatBreed]) -> EffectOf<Self> {
-    .run { _ in
-      try? await breedStorageService.saveBreeds(breeds)
-    }
+    .run { _ in try? await breedStorageService.saveBreeds(breeds) }
   }
 }
 

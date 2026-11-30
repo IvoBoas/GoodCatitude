@@ -43,6 +43,15 @@ struct FavoriteBreedsView: View {
 				)
 			}
 			.scrollIndicators(.hidden)
+			.overlay {
+				if store.breeds.isEmpty, !store.isLoading {
+					ContentUnavailableView(
+						"No Favorites",
+						systemImage: "heart",
+						description: Text("Tap the heart on a breed to add it to your favorites.")
+					)
+				}
+			}
 			.onAppear { send(.onAppear) }
 			.refreshable { send(.reload) }
 			.navigationTitle("Favorites")

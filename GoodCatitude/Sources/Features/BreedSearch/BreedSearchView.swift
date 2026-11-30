@@ -52,14 +52,39 @@ struct BreedSearchView: View {
 			.padding(.spacingL)
 		}
 		.scrollIndicators(.hidden)
+		.overlay {
+			if isEmpty {
+				emptyState
+			}
+		}
 		.refreshable { send(.reload) }
 		.searchable(text: $store.searchQuery, prompt: "Search breeds")
 		.autocorrectionDisabled()
+	}
+
+	@ViewBuilder
+	private var emptyState: some View {
+		if store.searchQuery.isEmpty {
+			ContentUnavailableView {
+				Label("No Breeds", systemImage: "cat")
+			} description: {
+				Text("Breeds couldn't be loaded. Check your connection and try again.")
+			} actions: {
+				Button("Try Again") { send(.reload) }
+					.buttonStyle(.bordered)
+			}
+		} else {
+			ContentUnavailableView.search(text: store.searchQuery)
+		}
 	}
 }
 
 // MARK: - Helpers
 private extension BreedSearchView {
+	var isEmpty: Bool {
+		store.breeds.isEmpty && !store.isLoading
+	}
+
 	var skeletonCount: Int {
 		let rows: Int = store.breeds.isEmpty ? .initialSkeletonRows : .paginationSkeletonRows
 		return rows * .gridColumnCount
