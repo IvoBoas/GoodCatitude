@@ -126,9 +126,7 @@ private extension BreedSearchFeature {
       return search(state: &state)
 
     case let .breedAppeared(id):
-      guard state.isLastBreed(id: id), state.searchQuery.isEmpty else {
-        return .none
-      }
+      guard state.isLastBreed(id: id), state.searchQuery.isEmpty else { return .none }
 
       if state.pagination.canLoadNextPage {
         state.alert = nil
