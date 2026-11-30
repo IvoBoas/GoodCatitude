@@ -13,6 +13,7 @@ struct BreedDetailsView: View {
 	@ScaledMetric(relativeTo: .largeTitle) private var nameFontSize: CGFloat = 30
 	@ScaledMetric(relativeTo: .subheadline) private var chipFontSize: CGFloat = 14
 	@ScaledMetric(relativeTo: .title2) private var heartIconSize: CGFloat = 26
+	@Namespace private var photoTransition
 
 	@Bindable var store: StoreOf<BreedDetailsFeature>
 
@@ -35,6 +36,7 @@ struct BreedDetailsView: View {
 		.toolbarBackground(.hidden, for: .navigationBar)
 		.toolbar(.hidden, for: .tabBar)
 		.onAppear { send(.onAppear) }
+		.fullScreenCover(item: $store.scope(state: \.route, action: \.route), content: routeContent)
 	}
 
 	private var heroImage: some View {
@@ -82,6 +84,15 @@ struct BreedDetailsView: View {
 			in: .rect(topLeadingRadius: .radiusXL, topTrailingRadius: .radiusXL)
 		)
 		.padding(.top, .sheetOverlap)
+	}
+
+	@ViewBuilder
+	private func routeContent(for store: StoreOf<BreedDetailsFeature.Route>) -> some View {
+		switch store.case {
+		case let .photo(id):
+			selectedPhoto(id: id)
+				.navigationTransition(.zoom(sourceID: id, in: photoTransition))
+		}
 	}
 }
 
@@ -225,7 +236,7 @@ private extension BreedDetailsView {
 private extension BreedDetailsView {
 	@ViewBuilder
 	var photosSection: some View {
-		let imageIds = photoImageIds
+		let imageIds = store.photoImageIds
 
 		if !imageIds.isEmpty {
 			VStack(alignment: .leading, spacing: .photosTitleSpacing) {
@@ -235,14 +246,19 @@ private extension BreedDetailsView {
 
 				LazyVGrid(columns: photoColumns, spacing: .photoGridSpacing) {
 					ForEach(imageIds, id: \.self) { imageId in
-						Color.imagePlaceholder
-							.aspectRatio(1, contentMode: .fit)
-							.overlay {
-								BreedImageView(imageId: imageId, pointSize: .photoImageSize) {
-									Color.imagePlaceholder
+						Button { send(.photoTapped(id: imageId)) } label: {
+							Color.imagePlaceholder
+								.aspectRatio(1, contentMode: .fit)
+								.overlay {
+									BreedImageView(imageId: imageId, pointSize: .photoImageSize) {
+										Color.imagePlaceholder
+									}
 								}
-							}
-							.clipped()
+								.clipped()
+								.matchedTransitionSource(id: imageId, in: photoTransition)
+						}
+						.buttonStyle(.plain)
+						.accessibilityLabel("Photo")
 					}
 				}
 				.clipShape(.rect(cornerRadius: .radiusCard))
@@ -250,11 +266,20 @@ private extension BreedDetailsView {
 		}
 	}
 
-	var photoImageIds: [String] {
-		let imageIds = [store.breed.referenceImageId].compactMap { $0 } + store.galleryImages.map(\.id)
-		let visibleCount = imageIds.count / .gridColumnCount * .gridColumnCount
-
-		return Array(imageIds.prefix(min(visibleCount, .maxPhotoCount)))
+	func selectedPhoto(id: String) -> some View {
+		NavigationStack {
+			BreedImageView(imageId: id, pointSize: .selectedPhotoSize, contentMode: .fit) {
+				ProgressView()
+			}
+			.frame(maxWidth: .infinity, maxHeight: .infinity)
+			.background(Color.black)
+			.toolbar {
+				ToolbarItem(placement: .topBarTrailing) {
+					Button(role: .close) { store.send(.route(.dismiss)) }
+				}
+			}
+		}
+		.environment(\.colorScheme, .dark)
 	}
 }
 
@@ -393,7 +418,8 @@ private extension CatBreed {
 
 	private static let shortCountryNames = [
 		"United Kingdom": "UK",
-		"United Arab Emirates": "UAE"
+		"United Arab Emirates": "UAE",
+		"United States": "US"
 	]
 
 	private static func formattedRange(_ value: String?) -> String? {
@@ -430,13 +456,13 @@ private extension CGFloat {
 	static let photosTitleSpacing: Self = 10
 	static let photoGridSpacing: Self = 3
 	static let photoImageSize: Self = 200
+	static let selectedPhotoSize: Self = 600
 	static let wikipediaIconSpacing: Self = 6
 	static let wikipediaButtonHeight: Self = 50
 }
 
 private extension Int {
 	static let gridColumnCount: Self = 3
-	static let maxPhotoCount: Self = 6
 	static let maxTraitValue: Self = 5
 	static let aboutLineLimit: Self = 4
 	static let statValueLineLimit: Self = 2

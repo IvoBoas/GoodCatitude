@@ -11,6 +11,7 @@ import SwiftUI
 struct BreedImageView<Placeholder: View>: View {
 	let imageId: String?
 	let pointSize: CGFloat
+	let contentMode: ContentMode
 	let placeholder: Placeholder
 
 	@Dependency(\.imageLoader) private var imageLoader
@@ -20,10 +21,12 @@ struct BreedImageView<Placeholder: View>: View {
 	init(
 		imageId: String?,
 		pointSize: CGFloat,
+		contentMode: ContentMode = .fill,
 		@ViewBuilder placeholder: () -> Placeholder
 	) {
 		self.imageId = imageId
 		self.pointSize = pointSize
+		self.contentMode = contentMode
 		self.placeholder = placeholder()
 	}
 
@@ -37,11 +40,11 @@ struct BreedImageView<Placeholder: View>: View {
 		if imageId == nil {
 			Image(.defaultBreedAvatar)
 				.resizable()
-				.scaledToFill()
+				.aspectRatio(contentMode: contentMode)
 		} else if let image {
 			Image(uiImage: image)
 				.resizable()
-				.scaledToFill()
+				.aspectRatio(contentMode: contentMode)
 		} else {
 			placeholder
 		}

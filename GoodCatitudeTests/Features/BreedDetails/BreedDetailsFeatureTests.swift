@@ -55,6 +55,32 @@ final class BreedDetailsFeatureTests: XCTestCase {
     await store.send(.view(.onAppear))
   }
 
+  func testPhotoTapped_PresentsPhoto() async {
+    let store = makeSUT()
+
+    await store.send(.view(.photoTapped(id: "2"))) {
+      $0.route = .photo(id: "2")
+    }
+
+    await store.send(.route(.dismiss)) {
+      $0.route = nil
+    }
+  }
+
+  func testPhotoImageIds_FullGallery_ShowsTwoRows() {
+    var state = BreedDetailsFeature.State(breed: TestsSeeds.breedSeeds[0])
+    state.galleryImages = (2...6).map { CatImage(id: "\($0)", url: "") }
+
+    XCTAssertEqual(state.photoImageIds, ["1", "2", "3", "4", "5", "6"])
+  }
+
+  func testPhotoImageIds_PartialRow_RoundsDown() {
+    var state = BreedDetailsFeature.State(breed: TestsSeeds.breedSeeds[0])
+    state.galleryImages = (2...4).map { CatImage(id: "\($0)", url: "") }
+
+    XCTAssertEqual(state.photoImageIds, ["1", "2", "3"])
+  }
+
   func testOnAppear_WithLoadedGallery_DoesNotRefetch() async {
     var state = BreedDetailsFeature.State(breed: TestsSeeds.breedSeeds[0])
     state.galleryImages = [CatImage(id: "2", url: "")]
