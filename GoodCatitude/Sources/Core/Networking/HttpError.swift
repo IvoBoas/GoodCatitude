@@ -6,25 +6,24 @@
 //
 
 import Foundation
-import Alamofire
 
 enum HttpError: Error, Equatable {
   case networkUnavailable
   case invalidResponse
   case unknown
 
-  static func from(_ error: AFError) -> HttpError {
-    if let underlyingError = error.underlyingError as? URLError {
-      switch underlyingError.code {
+  static func from(_ error: Error) -> HttpError {
+    if let httpError = error as? HttpError {
+      return httpError
+    }
+
+    if let urlError = error as? URLError {
+      switch urlError.code {
       case .notConnectedToInternet, .networkConnectionLost, .timedOut:
         return .networkUnavailable
       default:
         return .unknown
       }
-    }
-
-    if error.isResponseSerializationError {
-      return .invalidResponse
     }
 
     return .unknown

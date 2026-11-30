@@ -26,12 +26,11 @@ extension DependencyValues {
 extension BreedAPIService: DependencyKey {
   static let liveValue: Self = {
     @Dependency(\.logService) var logService
+    @Dependency(\.httpClient) var httpClient
 
     return Self(
       fetchBreeds: { page, limit in
-        let responses: [CatBreedResponse] = try await HttpClient.getRequest(
-          endpoint: .breeds(page: page, limit: limit)
-        ).get()
+        let responses: [CatBreedResponse] = try await httpClient.get(.breeds(page: page, limit: limit))
 
         logService.info(
           "Fetched breeds page \(page) (limit \(limit)) from remote: \(responses.count) breeds",
@@ -43,18 +42,14 @@ extension BreedAPIService: DependencyKey {
         return await Self.markFavorites(responses)
       },
       searchBreeds: { query in
-        let responses: [CatBreedResponse] = try await HttpClient.getRequest(
-          endpoint: .searchBreeds(query: query)
-        ).get()
+        let responses: [CatBreedResponse] = try await httpClient.get(.searchBreeds(query: query))
 
         Self.logMissingImages(responses, logService: logService)
 
         return await Self.markFavorites(responses)
       },
       fetchBreedImages: { breedId, limit in
-        let responses: [CatImageResponse] = try await HttpClient.getRequest(
-          endpoint: .breedImages(breedId: breedId, limit: limit)
-        ).get()
+        let responses: [CatImageResponse] = try await httpClient.get(.breedImages(breedId: breedId, limit: limit))
 
         return responses
           .filter { $0.breeds?.contains { $0.id == breedId } ?? false }

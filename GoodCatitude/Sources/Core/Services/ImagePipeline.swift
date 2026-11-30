@@ -97,8 +97,10 @@ extension ImagePipeline {
       save: { ImageStorageManager.saveImage($0, withName: $1) }
     ),
     download: { imageId in
-      let image: CatImageResponse = try await HttpClient.getRequest(endpoint: .image(id: imageId)).get()
-      let data = try await HttpClient.getDataRequest(from: image.url).get()
+      @Dependency(\.httpClient) var httpClient
+
+      let image: CatImageResponse = try await httpClient.get(.image(id: imageId))
+      let data = try await httpClient.getData(from: image.url)
 
       return ImageDownsampler.jpegData(
         from: data,

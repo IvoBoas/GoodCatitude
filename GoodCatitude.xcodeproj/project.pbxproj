@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		D79456662D0B609700D8C443 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = D79456652D0B609700D8C443 /* Alamofire */; };
 		D794566A2D0B60A000D8C443 /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = D79456692D0B60A000D8C443 /* ComposableArchitecture */; };
 /* End PBXBuildFile section */
 
@@ -78,7 +77,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D79456662D0B609700D8C443 /* Alamofire in Frameworks */,
 				D794566A2D0B60A000D8C443 /* ComposableArchitecture in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -142,7 +140,6 @@
 			);
 			name = GoodCatitude;
 			packageProductDependencies = (
-				D79456652D0B609700D8C443 /* Alamofire */,
 				D79456692D0B60A000D8C443 /* ComposableArchitecture */,
 			);
 			productName = GoodCatitude;
@@ -226,7 +223,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				D7D2E12C2D0B5F5400E5B8D3 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */,
-				D7D2E12D2D0B5F5E00E5B8D3 /* XCRemoteSwiftPackageReference "Alamofire" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D73E476A2D0AEFC700CF0181 /* Products */;
@@ -611,22 +607,9 @@
 				minimumVersion = 1.17.0;
 			};
 		};
-		D7D2E12D2D0B5F5E00E5B8D3 /* XCRemoteSwiftPackageReference "Alamofire" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/Alamofire/Alamofire.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 5.10.2;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		D79456652D0B609700D8C443 /* Alamofire */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = D7D2E12D2D0B5F5E00E5B8D3 /* XCRemoteSwiftPackageReference "Alamofire" */;
-			productName = Alamofire;
-		};
 		D79456692D0B60A000D8C443 /* ComposableArchitecture */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = D7D2E12C2D0B5F5400E5B8D3 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;

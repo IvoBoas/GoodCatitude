@@ -6,54 +6,46 @@
 //
 
 import Foundation
-import Alamofire
 
 enum ApiEndpoint {
-  private static let baseURL = "https://api.thecatapi.com/v1"
+	private static let baseURL = "https://api.thecatapi.com/v1"
 
-  case breeds(page: Int, limit: Int)
-  case searchBreeds(query: String)
-  case image(id: String)
-  case breedImages(breedId: String, limit: Int)
+	case breeds(page: Int, limit: Int)
+	case searchBreeds(query: String)
+	case image(id: String)
+	case breedImages(breedId: String, limit: Int)
 
-  var url: String {
-    switch self {
-    case .breeds:
-      return "\(ApiEndpoint.baseURL)/breeds"
+	var url: String {
+		switch self {
+		case .breeds: "\(ApiEndpoint.baseURL)/breeds"
+		case .searchBreeds: "\(ApiEndpoint.baseURL)/breeds/search"
+		case let .image(id): "\(ApiEndpoint.baseURL)/images/\(id)"
+		case .breedImages: "\(ApiEndpoint.baseURL)/images/search"
+		}
+	}
 
-    case .searchBreeds:
-      return "\(ApiEndpoint.baseURL)/breeds/search"
+	var params: [String: Any]? {
+		switch self {
+		case let .breeds(page, limit):
+			return [
+				"page": page,
+				"limit": limit
+			]
 
-    case .image(let id):
-      return "\(ApiEndpoint.baseURL)/images/\(id)"
+		case let .searchBreeds(query):
+			return [
+				"q": query,
+				"attach_image": 1
+			]
 
-    case .breedImages:
-      return "\(ApiEndpoint.baseURL)/images/search"
-    }
-  }
+		case let .breedImages(breedId, limit):
+			return [
+				"breed_ids": breedId,
+				"limit": limit
+			]
 
-  var params: Parameters? {
-    switch self {
-    case .breeds(let page, let limit):
-      return [
-        "page": page,
-        "limit": limit
-      ]
-
-    case .searchBreeds(let query):
-      return [
-        "q": query,
-        "attach_image": 1
-      ]
-
-    case let .breedImages(breedId, limit):
-      return [
-        "breed_ids": breedId,
-        "limit": limit
-      ]
-
-    case .image:
-      return nil
-    }
-  }
+		case .image:
+			return nil
+		}
+	}
 }
