@@ -28,17 +28,17 @@ struct CatBreedEntryView: View {
           )
 
           makeOverlay()
-            .padding(.horizontal, ThemeLayout.spacingXS)
-            .padding(.bottom, ThemeLayout.spacingS)
+            .padding(.horizontal, .spacingXS)
+            .padding(.bottom, .spacingS)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusS))
+      .clipShape(RoundedRectangle(cornerRadius: .radiusS))
   }
 
   @ViewBuilder
   private func makeOverlay() -> some View {
     if showLifespan {
-      VStack(alignment: .leading, spacing: ThemeLayout.spacingXXS) {
+      VStack(alignment: .leading, spacing: .spacingXXS) {
         Text(breed.name)
           .font(.caption2.bold())
           .lineLimit(.entryNameLineLimit)

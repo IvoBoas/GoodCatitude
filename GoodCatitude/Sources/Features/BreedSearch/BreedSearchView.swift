@@ -13,41 +13,48 @@ struct BreedSearchView: View {
   @Bindable var store: StoreOf<BreedSearchFeature>
 
   private let gridColumns: [GridItem] = Array(
-    repeating: GridItem(.flexible(), spacing: ThemeLayout.spacingM),
+    repeating: GridItem(.flexible(), spacing: .spacingM),
     count: .gridColumnCount
   )
 
   var body: some View {
-    VStack(spacing: ThemeLayout.spacingM) {
-      TextField("Search breeds", text: $store.searchQuery)
-        .textFieldStyle(.roundedBorder)
-        .autocorrectionDisabled()
-        .padding(horizontal: ThemeLayout.spacingL)
+    NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
+      VStack(spacing: .spacingM) {
+        TextField("Search breeds", text: $store.searchQuery)
+          .textFieldStyle(.roundedBorder)
+          .autocorrectionDisabled()
+          .padding(horizontal: .spacingL)
 
-      ScrollView {
-        LazyVGrid(columns: gridColumns, spacing: ThemeLayout.spacingM) {
-          ForEach(store.breeds) { breed in
-            BreedItemView(breed: breed) {
-              send(.favouriteTapped(id: breed.id, isFavourite: !breed.isFavourite))
+        ScrollView {
+          LazyVGrid(columns: gridColumns, spacing: .spacingM) {
+            ForEach(store.breeds) { breed in
+              BreedItemView(breed: breed) {
+                send(.favouriteTapped(id: breed.id, isFavourite: !breed.isFavourite))
+              }
+              .onAppear { send(.breedAppeared(id: breed.id)) }
             }
-            .onAppear { send(.breedAppeared(id: breed.id)) }
+          }
+          .padding(
+            leading: .spacingL,
+            bottom: .spacingL,
+            trailing: .spacingL
+          )
+
+          if store.isLoading {
+            ProgressView()
           }
         }
-        .padding(
-          leading: ThemeLayout.spacingL,
-          bottom: ThemeLayout.spacingL,
-          trailing: ThemeLayout.spacingL
-        )
-
-        if store.isLoading {
-          ProgressView()
-        }
+        .scrollIndicators(.hidden)
+        .refreshable { send(.reload) }
       }
-      .scrollIndicators(.hidden)
-      .refreshable { send(.reload) }
+      .onAppear { send(.onAppear) }
+      .alert($store.scope(state: \.alert, action: \.alert))
+      .navigationTitle("Breeds")
+    } destination: { store in
+			switch store.case {
+			case let .details(store): BreedDetailsView(store: store)
+			}
     }
-    .onAppear { send(.onAppear) }
-    .alert($store.scope(state: \.alert, action: \.alert))
   }
 }
 
@@ -56,14 +63,14 @@ private struct BreedItemView: View {
   let onFavouriteTapped: () -> Void
 
   var body: some View {
-    NavigationLink(state: AppFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
+    NavigationLink(state: BreedSearchFeature.Path.State.details(BreedDetailsFeature.State(breed: breed))) {
       CatBreedEntryView(breed: breed, showLifespan: false)
         .frame(maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topTrailing) {
           Button(action: onFavouriteTapped) {
             Image(systemName: breed.isFavourite ? .favouriteIcon : .notFavouriteIcon)
               .foregroundStyle(.red)
-              .padding(ThemeLayout.spacingXS)
+              .padding(.spacingXS)
           }
         }
     }
@@ -72,7 +79,6 @@ private struct BreedItemView: View {
 }
 
 // MARK: - Constants
-
 private extension Int {
   static let gridColumnCount: Self = 3
 }
@@ -82,6 +88,7 @@ private extension String {
   static let notFavouriteIcon: Self = "heart"
 }
 
+// MARK: - Preview
 #if DEBUG
 #Preview {
   BreedSearchView(

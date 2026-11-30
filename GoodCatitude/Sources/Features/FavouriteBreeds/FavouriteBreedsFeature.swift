@@ -17,6 +17,7 @@ struct FavouriteBreedsFeature {
   struct State: Equatable {
     var breeds: [CatBreed] = []
     var isLoading = false
+    var path = StackState<Path.State>()
   }
 
   enum Action: ViewAction, Equatable {
@@ -38,6 +39,12 @@ struct FavouriteBreedsFeature {
     case view(ViewAction)
     case `internal`(InternalAction)
     case delegate(DelegateAction)
+    case path(StackActionOf<Path>)
+  }
+
+  @Reducer
+  enum Path {
+    case details(BreedDetailsFeature)
   }
 
 	enum CancelID {
@@ -50,11 +57,16 @@ struct FavouriteBreedsFeature {
       switch action {
       case let .view(action): viewBody(action, state: &state)
       case let .internal(action): internalBody(action, state: &state)
+      case let .path(action): pathBody(action, state: &state)
       case .delegate: .none
       }
     }
+    .forEach(\.path, action: \.path)
   }
 }
+
+extension FavouriteBreedsFeature.Path.State: Equatable {}
+extension FavouriteBreedsFeature.Path.Action: Equatable {}
 
 // MARK: Bodies
 private extension FavouriteBreedsFeature {
@@ -92,6 +104,13 @@ private extension FavouriteBreedsFeature {
       }
 
       return .none
+    }
+  }
+
+  func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case .element(_, .details(.delegate(.didUpdateFavourite))): reloadFavourites(state: &state)
+    default: .none
     }
   }
 }

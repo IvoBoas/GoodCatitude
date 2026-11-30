@@ -21,6 +21,7 @@ struct BreedSearchFeature {
     var searchQuery = ""
     var pagination = Pagination()
     var isSearching = false
+    var path = StackState<Path.State>()
     @Presents var alert: AlertState<Action.AlertAction>?
 
     var isLoading: Bool {
@@ -68,6 +69,7 @@ struct BreedSearchFeature {
 
     enum DelegateAction: Equatable {
       case didToggleFavourite(id: String, isFavourite: Bool)
+      case didUpdateFavourite
     }
 
     enum AlertAction: Equatable {}
@@ -76,7 +78,13 @@ struct BreedSearchFeature {
     case `internal`(InternalAction)
     case delegate(DelegateAction)
     case alert(PresentationAction<AlertAction>)
+    case path(StackActionOf<Path>)
     case binding(BindingAction<State>)
+  }
+
+  @Reducer
+  enum Path {
+    case details(BreedDetailsFeature)
   }
 
 	enum CancelID {
@@ -92,13 +100,18 @@ struct BreedSearchFeature {
       switch action {
       case let .view(action): viewBody(action, state: &state)
       case let .internal(action): internalBody(action, state: &state)
+      case let .path(action): pathBody(action, state: &state)
       case let .binding(action): bindingBody(action, state: &state)
       case .delegate, .alert: .none
       }
     }
     .ifLet(\.$alert, action: \.alert)
+    .forEach(\.path, action: \.path)
   }
 }
+
+extension BreedSearchFeature.Path.State: Equatable {}
+extension BreedSearchFeature.Path.Action: Equatable {}
 
 // MARK: Bodies
 private extension BreedSearchFeature {
@@ -184,6 +197,24 @@ private extension BreedSearchFeature {
         state.breeds[index].image = source
       }
 
+      return .none
+    }
+  }
+
+  func pathBody(_ action: StackActionOf<Path>, state: inout State) -> EffectOf<Self> {
+    switch action {
+    case let .element(id, .details(.delegate(.didUpdateFavourite))):
+      guard case let .details(details) = state.path[id: id] else {
+        return .none
+      }
+
+      if let index = state.breeds.firstIndex(where: { $0.id == details.breed.id }) {
+        state.breeds[index].isFavourite = details.breed.isFavourite
+      }
+
+      return .send(.delegate(.didUpdateFavourite))
+
+    default:
       return .none
     }
   }

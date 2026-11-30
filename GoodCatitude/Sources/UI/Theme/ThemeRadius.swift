@@ -7,8 +7,8 @@
 
 import CoreGraphics
 
-enum ThemeRadius {
-	static let radiusS: CGFloat = 8
-	static let radiusM: CGFloat = 12
-	static let radiusL: CGFloat = 24
+extension CGFloat {
+	static let radiusS: Self = 8
+	static let radiusM: Self = 12
+	static let radiusL: Self = 24
 }

@@ -12,42 +12,42 @@ struct AppView: View {
 	@Bindable var store: StoreOf<AppFeature>
 
 	var body: some View {
-		NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
-			TabView(selection: $store.selectedTab) {
-				BreedSearchView(store: store.scope(state: \.search, action: \.search))
-					.tabItem {
-						Label("Breeds", systemImage: .breedsTabIcon)
-					}
-					.toolbarBackground(.visible, for: .tabBar)
-					.tag(AppFeature.Tab.breeds)
-
-				FavouriteBreedsView(store: store.scope(state: \.favourites, action: \.favourites))
-					.tabItem {
-						Label("Favourites", systemImage: .favouritesTabIcon)
-					}
-					.toolbarBackground(.visible, for: .tabBar)
-					.tag(AppFeature.Tab.favourites)
+		TabView(selection: $store.selectedTab) {
+			ForEach(store.tabs, id: \.self) { tab in
+				Tab(tab.title, systemImage: tab.icon, value: tab) {
+					tabContent(for: tab)
+				}
 			}
-			.navigationTitle(store.selectedTab.rawValue)
-		} destination: { store in
-			destination(for: store)
 		}
 	}
 
 	@ViewBuilder
-	private func destination(for store: StoreOf<AppFeature.Path>) -> some View {
-		switch store.case {
-		case let .details(store): BreedDetailsView(store: store)
+	private func tabContent(for tab: AppFeature.Tab) -> some View {
+		switch tab {
+		case .breeds: BreedSearchView(store: store.scope(state: \.search, action: \.search))
+		case .favourites: FavouriteBreedsView(store: store.scope(state: \.favourites, action: \.favourites))
 		}
 	}
 }
 
-// MARK: - Constants
-private extension String {
-	static let breedsTabIcon: Self = "cat"
-	static let favouritesTabIcon: Self = "heart"
+// MARK: Presentation
+private extension AppFeature.Tab {
+	var title: String {
+		switch self {
+		case .breeds: "Breeds"
+		case .favourites: "Favourites"
+		}
+	}
+
+	var icon: String {
+		switch self {
+		case .breeds: "cat"
+		case .favourites: "heart"
+		}
+	}
 }
 
+// MARK: - Previews
 #if DEBUG
 #Preview {
 	AppView(

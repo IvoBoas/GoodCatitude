@@ -21,12 +21,12 @@ struct BreedDetailsView: View {
   var body: some View {
     PositionObservingScrollView(offset: $offset) {
       makeImageView(source: store.breed.image)
-        .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusL))
+        .clipShape(RoundedRectangle(cornerRadius: .radiusL))
         .offset(y: -max(offset.y, 0))
 
-      VStack(spacing: ThemeLayout.spacingM) {
+      VStack(spacing: .spacingM) {
         HStack(spacing: 0) {
-          VStack(alignment: .leading, spacing: ThemeLayout.spacingXS) {
+          VStack(alignment: .leading, spacing: .spacingXS) {
             Text(store.breed.name)
               .font(.title3)
               .foregroundStyle(.black)
@@ -56,31 +56,31 @@ struct BreedDetailsView: View {
           }
         }
         .frame(maxWidth: .infinity)
-        .padding(vertical: ThemeLayout.spacingS)
-        .padding(horizontal: ThemeLayout.spacingM)
+        .padding(vertical: .spacingS)
+        .padding(horizontal: .spacingM)
         .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusM))
+        .clipShape(RoundedRectangle(cornerRadius: .radiusM))
         .overlay {
-          RoundedRectangle(cornerRadius: ThemeRadius.radiusM)
+          RoundedRectangle(cornerRadius: .radiusM)
             .stroke(.gray, lineWidth: .cardBorderWidth)
         }
         .shadow(color: scheme.foregroundColor.opacity(.cardShadowOpacity), radius: .cardShadowRadius)
-        .padding(horizontal: ThemeLayout.spacingL)
+        .padding(horizontal: .spacingL)
 
         ScrollView(.horizontal) {
-          HStack(spacing: ThemeLayout.spacingM) {
+          HStack(spacing: .spacingM) {
             ForEach(store.breed.temperament.split(separator: String.temperamentSeparator), id: \.self) { temperament in
               Text(temperament)
-                .padding(vertical: ThemeLayout.spacingS, horizontal: ThemeLayout.spacingM)
+                .padding(vertical: .spacingS, horizontal: .spacingM)
                 .background(Color.brown)
-                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusM))
+                .clipShape(RoundedRectangle(cornerRadius: .radiusM))
             }
           }
-          .padding(horizontal: ThemeLayout.spacingL)
+          .padding(horizontal: .spacingL)
         }
 
         if let description = store.breed.description {
-          VStack(alignment: .leading, spacing: ThemeLayout.spacingS) {
+          VStack(alignment: .leading, spacing: .spacingS) {
             Text("About")
               .font(.headline)
 
@@ -93,10 +93,10 @@ struct BreedDetailsView: View {
               isExpanded: $subscriptionExpanded
             )
           }
-          .padding(horizontal: ThemeLayout.spacingL)
+          .padding(horizontal: .spacingL)
         }
       }
-      .padding(bottom: ThemeLayout.spacingXXL)
+      .padding(bottom: .spacingXXL)
       .offset(y: .contentOverlapOffset)
     }
     .scrollIndicators(.hidden)
@@ -116,14 +116,14 @@ struct BreedDetailsView: View {
         .resizable()
         .scaledToFill()
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusS))
+        .clipShape(RoundedRectangle(cornerRadius: .radiusS))
 
     case .local(_, let data):
       Image(uiImage: UIImage(data: data) ?? UIImage())
         .resizable()
         .scaledToFill()
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.radiusS))
+        .clipShape(RoundedRectangle(cornerRadius: .radiusS))
 
     case .remote(_, let url):
       KFImage(URL(string: url))

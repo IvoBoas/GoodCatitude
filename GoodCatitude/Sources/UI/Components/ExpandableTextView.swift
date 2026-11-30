@@ -78,7 +78,7 @@ struct ExpandableTextView: View {
     if isExpanded {
       return textSizeWithoutLimit(
         availableWidth: textWidth
-      ).height + ThemeLayout.spacingXL
+      ).height + .spacingXL
     }
 
     return textSizeWithLimit(

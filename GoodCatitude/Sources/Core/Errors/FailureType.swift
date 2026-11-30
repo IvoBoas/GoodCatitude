@@ -22,14 +22,9 @@ enum FailureType: Equatable {
 extension FailureType {
 	init(error: any Error) {
 		switch error {
-		case let error as HttpError:
-			self = .error(message: error.failureMessage)
-
-		case is CrudError:
-			self = .warning(message: "Error saving data on device")
-
-		default:
-			self = .error(message: HttpError.unknown.failureMessage)
+		case let error as HttpError: self = .error(message: error.failureMessage)
+		case is CrudError: self = .warning(message: "Error saving data on device")
+		default: self = .error(message: HttpError.unknown.failureMessage)
 		}
 	}
 }
@@ -37,14 +32,9 @@ extension FailureType {
 private extension HttpError {
 	var failureMessage: String {
 		switch self {
-		case .networkUnavailable:
-			return "No internet connection. Results shown may be outdated."
-
-		case .invalidResponse:
-			return "Received invalid data from the server. Results shown may be outdated."
-
-		case .unknown:
-			return "Failed to fetch cat breeds. Results shown may be outdated."
+		case .networkUnavailable: "No internet connection. Results shown may be outdated."
+		case .invalidResponse: "Received invalid data from the server. Results shown may be outdated."
+		case .unknown: "Failed to fetch cat breeds. Results shown may be outdated."
 		}
 	}
 }
